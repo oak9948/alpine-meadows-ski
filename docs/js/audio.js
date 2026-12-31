@@ -1,13 +1,15 @@
 // Wind, snow, edges, rock and lift machinery, all made from noise.
-let ctx, out, wind, hiss, edge, grit, motor, muted = false, scrape = 0;
+let ctx, out, wind, hiss, edge, grit, motor, steel, onRail = 0, muted = false, vol = .8, scrape = 0;
 const chan = (type, f, q, rough) => { const s = ctx.createBufferSource(), n = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = n.getChannelData(0); let b = 0, e = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = .97 * b + .03 * w; if (rough) { if (Math.random() < .0016) e = 1; e *= .9975; } d[i] = type === 'lowpass' ? b * 5 : rough ? w * (e * 1.4 + .06) : w * .5; } s.buffer = n; s.loop = true; const k = ctx.createBiquadFilter(), g = ctx.createGain(); k.type = type; k.frequency.value = f; k.Q.value = q; g.gain.value = 0; s.connect(k).connect(g).connect(out); s.start(); return { k, g }; };
-export function start() { try { if (!ctx) { ctx = new (self.AudioContext || self.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = muted ? 0 : .8; out.connect(ctx.destination); wind = chan('lowpass', 400, .4); hiss = chan('bandpass', 1500, .5); edge = chan('bandpass', 3200, 1.6); grit = chan('bandpass', 950, 2.2, true); motor = chan('lowpass', 95, 3); } ctx.resume(); } catch { /* silent is fine */ } }
-export function mute(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : .8, ctx.currentTime, .05); }
+export function start() { try { if (!ctx) { ctx = new (self.AudioContext || self.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = muted ? 0 : vol; out.connect(ctx.destination); wind = chan('lowpass', 400, .4); hiss = chan('bandpass', 1500, .5); edge = chan('bandpass', 3200, 1.6); grit = chan('bandpass', 950, 2.2, true); motor = chan('lowpass', 95, 3); steel = chan('bandpass', 2600, 7); } ctx.resume(); } catch { /* silent is fine */ } }
+export function mute(m) { muted = m; if (out) out.gain.setTargetAtTime(m ? 0 : vol, ctx.currentTime, .05); }
+export function volume(v) { vol = v; mute(muted); }
 const set = (c, g, f, k = .06) => { c.g.gain.setTargetAtTime(g, ctx.currentTime, k); if (f) c.k.frequency.setTargetAtTime(f, ctx.currentTime, .08); };
-export function quiet() { if (ctx) for (const c of [wind, hiss, edge, grit, motor]) set(c, 0, 0, .1); }
+export function quiet() { if (ctx) for (const c of [wind, hiss, edge, grit, motor, steel]) set(c, 0, 0, .1); }
+export const grind = v => { onRail = v; };
 export function update(b, base, lift) {
-  if (!ctx) return; const s = b.speed, on = b.air || b.down > 0 ? 0 : 1, rock = b.rock > .5 ? 1 : 0, soft = b.snow.soft, ice = b.ice || 0, w = Math.abs(b.edge) * .7 + b.brake;
-  set(wind, base + Math.min(1, s / 28) ** 1.6 * .9, 260 + s * 26); set(hiss, on * (1 - rock) * Math.min(1, s / 14) * (.07 + .16 * w + .05 * (b.groomed || 0)) * (1 - ice * .5), 900 + s * 45 - soft * 500); set(edge, on * (1 - rock) * Math.min(1, s / 12) * w * (1 - soft) * (.06 + ice * .2), 2300 + s * 40 + ice * 1500); set(grit, on * rock * Math.min(1, s / 4) * .9, 700 + s * 60, .02); set(motor, lift * .5, 85 + lift * 25, .3);
+  if (!ctx) return; const s = b.speed, on = b.air || b.down > 0 ? 0 : 1, rock = b.rock > .5 ? 1 : 0, soft = b.soft, ice = b.ice || 0, w = Math.abs(b.edge) * .7 + b.brake;
+  set(wind, base + Math.min(1, s / 28) ** 1.6 * .9, 260 + s * 26); set(hiss, on * (1 - rock) * Math.min(1, s / 14) * (.07 + .16 * w + .05 * (b.groomed || 0)) * (1 - ice * .5), 900 + s * 45 - soft * 500); set(edge, on * (1 - rock) * Math.min(1, s / 12) * w * (1 - soft) * (.06 + ice * .2), 2300 + s * 40 + ice * 1500); set(grit, on * rock * Math.min(1, s / 4) * .9, 700 + s * 60, .02); set(motor, lift * .5, 85 + lift * 25, .3); if (!b.rail) onRail = 0; set(steel, onRail * .55, 2100 + s * 90, .03);
 }
 export function ride(speed) { if (!ctx) return; set(wind, .16, 330); set(hiss, 0); set(edge, 0); set(grit, 0); set(motor, speed < 2 ? .5 : .08, 100, .3); }
 export function thump(g = .5, f = 90) { if (!ctx) return; const o = ctx.createOscillator(), k = ctx.createGain(), t = ctx.currentTime; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(35, t + .18); k.gain.setValueAtTime(g, t); k.gain.exponentialRampToValueAtTime(.001, t + .25); o.connect(k).connect(out); o.start(); o.stop(t + .3); }

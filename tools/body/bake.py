@@ -18,20 +18,30 @@ for s,k in((-1,'L'),(1,'R')):
     J['sh'+k]=A(s*.180,1.435,.012); J['el'+k]=J['sh'+k]+A(s*.6428,-.766,0)*.285; J['wr'+k]=J['el'+k]+A(s*.6428,-.766,0)*.262; J['hip'+k]=A(s*.095,.93,.0); J['kn'+k]=A(s*.108,.505,-.006); J['an'+k]=A(s*.115,.105,.012)
 BONES=['pelvis','spine','chest','head','upL','upR','foL','foR','haL','haR','thL','thR','shL','shR','ftL','ftR','skL','skR','poL','poR']
 def torso(p):
-    Y=[.72,.80,.88,.99,1.10,1.23,1.34,1.42,1.475,1.52]; RX=[.222,.218,.208,.190,.180,.193,.204,.182,.115,.082]; RZ=[.186,.180,.170,.151,.141,.150,.152,.126,.094,.078]; CZ=[.008,.01,.012,.006,.004,.008,.012,.012,.010,.006]
-    y=p[...,1]; rx=np.interp(y,Y,RX); rz=np.interp(y,Y,RZ); z=p[...,2]-np.interp(y,Y,CZ); k=(np.abs(p[...,0]/rx)**2.3+np.abs(z/rz)**2.3)**(1/2.3); return np.maximum((k-1)*np.minimum(rx,rz)*.92,np.maximum(.742-y,y-1.525))
+    Y=[.770,.788,.812,.850,.90,.99,1.10,1.23,1.34,1.42,1.475,1.52]; RX=[.192,.197,.213,.221,.216,.202,.189,.202,.211,.194,.118,.082]; RZ=[.160,.164,.180,.187,.181,.164,.150,.157,.157,.132,.096,.078]; CZ=[.006,.006,.008,.012,.013,.008,.004,.008,.012,.012,.010,.006]
+    y=p[...,1]; rx=np.interp(y,Y,RX); rz=np.interp(y,Y,RZ); z=p[...,2]-np.interp(y,Y,CZ); k=(np.abs(p[...,0]/rx)**2.4+np.abs(z/rz)**2.4)**(1/2.4); return np.maximum((k-1)*np.minimum(rx,rz)*.92,np.maximum(.776-y,y-1.525))
+def crease(p,f,w): # cloth folds: long soft ridges with narrow valleys, bent out of line by slower noise
+    q=p*A(*f); q=q+w*np.stack([vn(p,5.3),vn(p+3.1,6.1),vn(p+7.7,4.7)],-1); n=vn(q,1.)*2; return np.clip(1-np.abs(n)*2.2,0,1)**1.6
 def folds(p,d,amp): return d+amp
+def hood(p): # folded back: a soft pouch with its open edge rolled round the back of the neck
+    y=p[...,1]; x=np.abs(p[...,0]); z=p[...,2]; pouch=np.where(y<1.400,ell(p,A(0,1.400,.122),A(.124,.112,.064)),ell(p,A(0,1.400,.122),A(.124,.092,.066)))
+    pouch=pouch-.0060*crease(p+4.4,(15,19,9),3.)+.0026*np.exp(-(p[...,0]/.0040)**2)+.0020*np.exp(-((x-.060)/.0036)**2); rz,cz=.094,.030; k=np.hypot(p[...,0]/.108,(z-cz)/rz)
+    ring=np.hypot((k-1)*.100,(y-(1.464+.022*np.clip((z-cz)/rz,-1,1)))*.80)-.0235-.003*vn(p,18); ring=np.where(z>-.02,ring,ring+(-.02-z)*.6); return smin(pouch,ring,.012),ring-pouch
 def jacket(p):
-    d=torso(p); y=p[...,1]
+    d=torso(p); y=p[...,1]; x=np.abs(p[...,0]); z=p[...,2]
+    body=sm(1.44,1.36,y)*sm(.79,.83,y); slant=p.copy(); slant[...,1]=y+np.sqrt(x*x+.0036)*.62*np.where(z>0,1,.6)+p[...,0]*.34+.055*vn(p+2.2,7)       # folds hang from the shoulder blades and pile up over the waist
+    d=d-body*(.0085*crease(slant,(5,15,5),2.6)+.0045*crease(slant+1.7,(11,30,11),3.4))+body*.0030
+    d=d+.0046*np.sin(y*74+vn(p,6)*8+p[...,0]*9)*np.exp(-((y-.865)/.045)**2)                               # gathered above the hem
     for s in(-1,1):
         q=p*A(s,1,1); a,b,c=J['shR'],J['elR'],J['wrR']; e=c-(c-b)*.02
-        up=cone(q,a-A(.035,-.012,0),b,.082,.066); lo=cone(q,b,e,.067,.056); sl=smin(up,lo,.035); u=(q-a)@A(.6428,-.766,0); w=q-a-u[...,None]*A(.6428,-.766,0); ang=np.arctan2(w[...,2],w@A(.766,.6428,0))
-        near=np.exp(-((u-.285)/.085)**2); sl=sl+near*.0055*np.sin(u*118+3.2*vn(q,9)*2+ang*1.4)*(.6+.4*np.cos(ang-2.6)); sl=sl+.0042*np.sin(u*72+ang*2.2+vn(q,11)*5)*sm(.05,.12,u); sl=sl+np.exp(-((u-.520)/.016)**2)*-.0045   # cuff
-        d=smin(d,np.maximum(sl,u-.545),.055)
-    d=smin(d,ell(p,A(0,1.462,.094),A(.134,.070,.080)),.040); d=smin(d,ell(p,A(0,1.388,.124),A(.098,.078,.050)),.030); d=smax(d,-ell(p,A(0,1.548,.074),A(.090,.064,.054)),.02)      # hood, folded back
-    neck=np.maximum(np.abs(np.hypot(p[...,0]/1.08,p[...,2]-.004)-.076)-.010,np.abs(y-1.535)-.034); d=smin(d,neck-.004,.02)
-    front=np.arctan2(p[...,0],-p[...,2]); d=d+.0050*np.sin(y*46+p[...,0]*13*np.sign(p[...,0])+vn(p,7)*6)*sm(1.22,1.05,y)*sm(.76,.86,y)+.0040*vn(p,13)+.0035*np.sin((np.abs(p[...,0])*.9-y*.55)*88+vn(p,6)*4)*np.exp(-((y-1.27)/.10)**2)*sm(.09,.16,np.abs(p[...,0]))
-    d=d-np.exp(-((y-.766)/.012)**2)*.0032-np.exp(-((y-1.203)/.006)**2)*.0012*(p[...,2]>.03)-.0022*np.exp(-(p[...,0]/.0055)**2)*(p[...,2]<0)*(y<1.5)                         # hem and zip
+        up=cone(q,a-A(.030,-.010,0),b,.081,.068); lo=cone(q,b,e,.069,.056); sl=smin(up,lo,.03); u=(q-a)@A(.6428,-.766,0); w=q-a-u[...,None]*A(.6428,-.766,0); ang=np.arctan2(w[...,2],w@A(.766,.6428,0)); h=np.stack([u*1.,ang*.075,np.full_like(u,s*.4)],-1)
+        sl=sl-sm(.03,.12,u)*sm(.525,.49,u)*(.0085*crease(h,(26,7,1),3.2)+.0040*crease(h+2.3,(52,17,1),3.6)-.0032)
+        near=np.exp(-((u-.285)/.070)**2); sl=sl+near*.0062*np.sin(u*122+3.2*vn(q,9)*2+ang*1.2)*(.45+.55*np.cos(ang-2.6)); sl=sl-np.exp(-((u-.470)/.030)**2)*.0050+np.exp(-((u-.520)/.018)**2)*-.0030-np.exp(-((u-.4985)/.0022)**2)*-.0022   # sleeve bells a little above the cuff
+        d=smin(d,np.maximum(sl,u-.545),.042)
+    d=smin(d,hood(p)[0],.009); d=smax(d,-ell(p,A(0,1.545,.060),A(.083,.075,.066)),.012)
+    neck=np.maximum(np.abs(np.hypot(p[...,0]/1.08,z-.004)-.078)-.011,np.abs(y-1.535)-.034); d=smin(d,neck-.004,.016)
+    d=d+.0024*np.exp(-((y-1.352)/.0030)**2)*(z>0)*(x<.2)+.0020*np.exp(-((z-.006)/.0030)**2)*(y<1.30)*(x>.10)      # back yoke and side seams
+    d=d-np.exp(-((y-.790)/.010)**2)*.0040+np.exp(-((y-.8055)/.0028)**2)*.0030-np.exp(-((y-1.203)/.006)**2)*.0012*(z>.03)-.0024*np.exp(-(p[...,0]/.0055)**2)*(z<0)*(y<1.5)                         # hem and zip
     return d
 def pants(p): # shell trousers: full seat, a soft break at the knee, and legs that fall over the boots
     d=ell(p,A(0,.900,.008),A(.180,.172,.142)); d=smin(d,box(p,A(0,.985,.004),A(.165,.045,.125),.04),.05)
@@ -60,11 +70,11 @@ def hand(p): # a glove closed round the grip, which runs along z in the hand
 HC=A(0,1.665,-.012)
 def shell(p): return smin(ell(p,HC,A(.121,.132,.146)),ell(p,HC+A(0,-.045,.035),A(.119,.098,.115)),.03)
 def helmet(p):
-    q=p-HC; o=shell(p); inn=ell(p,HC,A(.104,.117,.128)); d=smax(o,-inn,.008); face=box(p,HC+A(0,-.085,-.13),A(.088,.105,.12),.05); d=smax(d,-face,.012); d=smax(d,-(q[...,1]+.118),.012); br=np.maximum(np.abs(ell(p,HC+A(0,.004,-.004),A(.125,.135,.152)))-.004,np.maximum(np.abs(q[...,1]-.030)-.010,q[...,2]+.06)); return np.minimum(d,br)
-def vents(p): # dark slots, cut and coloured
-    q=p-HC; d=1e3*np.ones(p.shape[:-1],'f4')
-    for x,z,l in((.030,-.05,.030),(.030,.035,.034),(.068,-.02,.028),(.066,.060,.026)): 
-        k=A(x,0,z); a=np.abs(q*A(1,0,1)-0)*A(1,0,0)+q*A(0,0,1); e=np.stack([(a[...,0]-x)/.0085,(a[...,2]-z)/l],-1); m=(np.linalg.norm(e,axis=-1)-1)*.0085; d=np.minimum(d,np.where(q[...,1]>.03,m,1))
+    q=p-HC; o=shell(p); inn=ell(p,HC,A(.104,.117,.128)); o=o+.0035*np.exp(-((np.abs(q[...,0])-.052)/.006)**2)*(q[...,1]>.05)*sm(.13,.08,q[...,2]); d=smax(o,-inn,.008); face=box(p,HC+A(0,-.085,-.13),A(.088,.105,.12),.05); d=smax(d,-face,.012); d=smax(d,-(q[...,1]+.118),.012); br=np.maximum(np.abs(ell(p,HC+A(0,.004,-.004),A(.125,.135,.152)))-.004,np.maximum(np.abs(q[...,1]-.030)-.010,q[...,2]+.06)); d=np.minimum(d,br); d=smax(d,-np.maximum(vents(p),-.012-shell(p)),.003); dial=np.maximum(box(p,HC+A(0,-.074,.126),A(.030,.016,.016),.010),-1); return smin(d,dial,.006)
+def vents(p): # slots cut through the shell in three rows, longer toward the back
+    q=p-HC; d=1e3*np.ones(p.shape[:-1],'f4'); x=np.abs(q[...,0]); up=q[...,1]
+    for cx,cz,l,w in((.026,-.064,.020,.0075),(.026,-.008,.026,.0085),(.026,.056,.026,.0085),(.076,-.030,.022,.0070),(.078,.026,.024,.0075),(.070,.080,.018,.0070)):
+        e=np.maximum(np.abs(q[...,2]-cz)-(l-w),0); m=np.hypot(x-cx-(q[...,2]-cz)*(-.10 if cx>.05 else .04),e)-w; d=np.minimum(d,np.where(up>.02,m,1))
     return d
 def head(p): d=ell(p,HC+A(0,-.012,.004),A(.092,.116,.112)); d=smin(d,ell(p,HC+A(0,-.088,-.050),A(.058,.062,.060)),.045); d=smin(d,cone(p,A(0,1.46,.006),A(0,1.60,.0),.074,.074),.04); return d+.003*np.sin(p[...,1]*150+vn(p,14)*5)*sm(1.60,1.56,p[...,1])
 def goggle(p): q=p-HC; o=ell(p,HC+A(0,-.024,-.006),A(.116,.110,.158)); d=smax(np.abs(o)-.010,np.abs(q[...,1]+.024)-.044-.010*np.abs(q[...,0])*4,.010); d=smax(d,q[...,2]+.052,.010); nose=ell(p,HC+A(0,-.078,-.135),A(.020,.022,.05)); return smax(d,-nose,.008)
@@ -75,7 +85,7 @@ def pack(p): # small backpack
     for s in(-1,1): q=p*A(s,1,1); d=smin(d,box(q,A(.075,1.32,.150),A(.018,.10,.05),.012),.02)
     return d
 M=dict(jacket=0,pants=1,glove=2,boot=3,helmet=4,goggle=5,lens=6,strap=7,skin=8,ski=9,bind=10,pole=11,pack=12)
-PART=[('jacket',jacket,(-.60,.715,-.24),(.60,1.60,.25),.0075,(9500,2300,560,150)),('pants',pants,(-.26,.06,-.21),(.26,1.05,.21),.0075,(6400,1500,300,110)),('boot',boot,(-.20,-.01,-.26),(.20,.35,.16),.0055,(3600,700,160,48)),('glove',hand,(-.68,.82,-.09),(.68,1.12,.09),.0045,(3400,560,90,28)),('helmet',helmet,(-.15,1.52,-.19),(.15,1.82,.16),.005,(3600,700,260,70)),('skin',head,(-.12,1.44,-.15),(.12,1.80,.14),.0065,(1300,300,90,24)),('goggle',goggle,(-.14,1.57,-.19),(.14,1.72,.0),.0042,(1500,260,0,0)),('lens',lens,(-.13,1.58,-.20),(.13,1.70,-.02),.0045,(900,180,60,14)),('strap',strap,(-.14,1.59,-.12),(.14,1.70,.18),.0034,(1300,240,0,0))]
+PART=[('jacket',jacket,(-.60,.745,-.24),(.60,1.60,.25),.0055,(21000,3400,640,150)),('pants',pants,(-.26,.06,-.21),(.26,1.05,.21),.0075,(8200,1700,320,110)),('boot',boot,(-.20,-.01,-.26),(.20,.35,.16),.0055,(3600,700,160,48)),('glove',hand,(-.68,.82,-.09),(.68,1.12,.09),.0045,(3400,560,90,28)),('helmet',helmet,(-.15,1.52,-.19),(.15,1.82,.17),.0032,(8200,900,260,70)),('skin',head,(-.12,1.44,-.15),(.12,1.80,.14),.0065,(1300,300,90,24)),('goggle',goggle,(-.14,1.57,-.19),(.14,1.72,.0),.0042,(1500,260,0,0)),('lens',lens,(-.13,1.58,-.20),(.13,1.70,-.02),.0045,(900,180,60,14)),('strap',strap,(-.14,1.59,-.12),(.14,1.70,.18),.0034,(1300,240,0,0))]
 def grad(f,p,e=.0025): return np.stack([f(p+A(e,0,0))-f(p-A(e,0,0)),f(p+A(0,e,0))-f(p-A(0,e,0)),f(p+A(0,0,e))-f(p-A(0,0,e))],-1)
 def surf(f,lo,hi,h):
     ax=[np.arange(a,b+h,h,dtype='f4') for a,b in zip(lo,hi)]; g=np.stack(np.meshgrid(*ax,indexing='ij'),-1); v=np.concatenate([f(g[i:i+24]) for i in range(0,len(ax[0]),24)]).astype('f4'); P,F,_,_=marching_cubes(v,0,spacing=(h,h,h)); return (P+np.array(lo)).astype('f4'),F[:,::-1].astype(np.int32)
@@ -152,7 +162,8 @@ for lv in range(4):
         for _ in range(4):
             if len(t2)>target[lv]*1.15: p2,t2=fs.simplify(p2,t2,target_reduction=min(.995,1-target[lv]/len(t2)),agg=4 if lv<3 else 8)
         last[k]=(p2,t2); p2=p2.astype('f4').copy(); p2=HC+(p2-HC)*(1-.16*sm(1.60,1.66,p2[:,1]))[:,None] if k=='skin' and lv>1 else p2; p2=p2.astype('f4'); g=grad(f,p2,(.002,.004,.012,.02)[lv]); g/=np.linalg.norm(g,axis=1)[:,None]+1e-9; uv=np.zeros((len(p2),2),'f4'); fn=np.cross(p2[t2[:,1]]-p2[t2[:,0]],p2[t2[:,2]]-p2[t2[:,0]]); t2=t2 if (fn*g[t2].sum(1)).sum()>0 else t2[:,::-1]
-        if k=='helmet': uv[:,0]=np.clip(-vents(p2)/.004+.5,0,1)
+        if k=='jacket': h,rg=hood(p2); b0=torso(p2); m=sm(.010,.001,h)*sm(1.27,1.30,p2[:,1])*(np.abs(p2[:,0])<.16)*(p2[:,2]>-.03); uv[:,1]=m*np.where(rg<-.004,2,1)*.5; uv[:,0]=np.exp(-((h-.0065)/.0045)**2)*sm(.0012,.004,h)*(p2[:,2]>.02)*(np.abs(p2[:,0])<.17)*(p2[:,1]<1.50)*(p2[:,1]>1.24)
+        if k=='helmet': uv[:,0]=np.clip(-(vents(p2)-.0012)/.0035+.5,0,1)
         push(p2,g.astype('f4'),weights(p2,k),M[k],uv,t2.astype(np.int32))
     for s in(0,1):
         sg=1 if s else -1; X=A(sg*.115,-.044,0); w=np.zeros(20,'f4'); w[16+s]=1; p,uv,t=ski(lv); q,nn,ix,g=flat(p,t); push(q+X,nn,np.tile(w,(len(q),1)),M['ski'],uv[ix],g)

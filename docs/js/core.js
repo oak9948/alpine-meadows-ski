@@ -8,11 +8,12 @@ export const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 export const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
 // ---------- files ----------
+// Every file is asked for with the version in index.html, so an update never mixes old files with new ones.
 export async function bytes(url, onByte, tries = 4) { // a dropped connection gets another go
   for (let k = 0; ; k++) try { return await grab(url, onByte); } catch (e) { if (k >= tries - 1) throw e; await new Promise(r => setTimeout(r, 300 * 3 ** k)); }
 }
 async function grab(url, onByte) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  const r = await fetch(url + new URL(import.meta.url).search); if (!r.ok) throw new Error(url + ' ' + r.status);
   const rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onByte?.(value.length); }
   const b = new Blob(parts), head = new Uint8Array(await b.slice(0, 2).arrayBuffer());
@@ -72,12 +73,17 @@ float tap(sampler2D m,vec2 u,float z){return step(z,unpackRGBAToDepth(texture2D(
 float bil(sampler2D m,vec2 u,float z,float n){vec2 t=u*n-.5,f=fract(t);t=(floor(t)+.5)/n;float e=1./n;return mix(mix(tap(m,t,z),tap(m,t+vec2(e,0),z),f.x),mix(tap(m,t+vec2(0,e),z),tap(m,t+e,z),f.x),f.y);}
 float pcf(sampler2D m,vec3 c,float n,float r){float e=r/n;return(bil(m,c.xy,c.z,n)*2.+bil(m,c.xy+vec2(e,.4*e),c.z,n)+bil(m,c.xy+vec2(-.4*e,e),c.z,n)+bil(m,c.xy+vec2(-e,-.4*e),c.z,n)+bil(m,c.xy+vec2(.4*e,-e),c.z,n))/6.;}
 float room(vec3 c){vec2 q=abs(c.xy-.5);return c.z>1.||c.z<0.?1.:max(q.x,q.y)*2.;}
-float sunShade(vec3 wp){vec4 b=baked(wp.xz);vec3 c0=vDirectionalShadowCoord[0].xyz,c1=vDirectionalShadowCoord[1].xyz,c2=vDirectionalShadowCoord[2].xyz;float far=b.g,s=1.,r=room(c2);
- if(r<1.)far=mix(pcf(directionalShadowMap[2],c2-vec3(0,0,.00045),SMAP2,1.),far,smoothstep(.86,.98,r));s=far;r=room(c1);
- if(r<1.)s=mix(pcf(directionalShadowMap[1],c1-vec3(0,0,.00016),SMAP,1.15),s,smoothstep(.84,.97,r));r=room(c0);
- if(r<1.)s=mix(pcf(directionalShadowMap[0],c0-vec3(0,0,.00008),SMAP,1.3),s,smoothstep(.8,.96,r));return s*b.r;}
+float pcf3(sampler2D m,vec3 c,float n){float e=1./n;return(bil(m,c.xy,c.z,n)*2.+bil(m,c.xy+vec2(.9*e,.5*e),c.z,n)+bil(m,c.xy-vec2(.9*e,.5*e),c.z,n))/4.;}
+// One map is read for each point, two where they meet; round the skier the finest map adds the skier's own shadow to the trees'.
+float sunShade(vec3 wp){vec4 b=baked(wp.xz);if(b.r<=.002)return 0.;vec3 c0=vDirectionalShadowCoord[0].xyz,c1=vDirectionalShadowCoord[1].xyz,c2=vDirectionalShadowCoord[2].xyz;float r0=room(c0),r1=room(c1),r2=room(c2),s;
+ float k1=smoothstep(.84,.97,r1),k2=smoothstep(.86,.98,r2);
+ if(k1<=0.)s=pcf(directionalShadowMap[1],c1-vec3(0,0,.00016),SMAP,1.15);else{float f=k2<1.?mix(pcf3(directionalShadowMap[2],c2-vec3(0,0,.00045),SMAP2),b.g,k2):b.g;s=k1<1.?mix(pcf(directionalShadowMap[1],c1-vec3(0,0,.00016),SMAP,1.15),f,k1):f;}
+ if(r0<.96)s=min(s,mix(pcf(directionalShadowMap[0],c0-vec3(0,0,.00008),SMAP,1.3),1.,smoothstep(.8,.96,r0)));return s*b.r;}
+// Half the work, for needles and leaves, where nobody can see how soft the edge is.
+float leafShade(vec3 wp){vec4 b=baked(wp.xz);if(b.r<=.002)return 0.;vec3 c1=vDirectionalShadowCoord[1].xyz,c2=vDirectionalShadowCoord[2].xyz;return b.r*(room(c1)<.95?pcf3(directionalShadowMap[1],c1-vec3(0,0,.00016),SMAP):room(c2)<.96?bil(directionalShadowMap[2],c2.xy,c2.z-.00045,SMAP2):b.g);}
 #else
 float sunShade(vec3 wp){vec4 b=baked(wp.xz);return b.r*b.g;}
+float leafShade(vec3 wp){return sunShade(wp);}
 #endif
 `;
 export const quality = { smap: 2048, smap2: 2048 };
@@ -104,9 +110,10 @@ export function raw(o) {
 }
 export class Sun {
   constructor(scene) { this.l = CASC.map((h, i) => { const l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; const n = i === 2 ? quality.smap2 : quality.smap; l.shadow.mapSize.set(n, n); Object.assign(l.shadow.camera, { left: -h, right: h, top: h, bottom: -h, near: 1, far: REACH[i] * 1.75 }); l.shadow.bias = 0; l.shadow.normalBias = [.012, .05, .18][i]; scene.add(l, l.target); return l; }); }
-  set(dir, col, e) { this.dir = dir; for (const l of this.l) { l.color.copy(col); l.intensity = e * Math.PI; } }
-  aim(c, fwd) { // each map sits a little ahead of the skier and moves in whole texels, so edges do not crawl
-    const z = this.dir, x = V().crossVectors(Y, z).normalize(), y = V().crossVectors(z, x);
-    this.l.forEach((l, i) => { const h = CASC[i], t = 2 * h / l.shadow.mapSize.x, p = c.clone().addScaledVector(fwd, h * (i ? .62 : .25)), a = Math.round(p.dot(x) / t) * t, b = Math.round(p.dot(y) / t) * t; l.target.position.copy(x).multiplyScalar(a).addScaledVector(y, b).addScaledVector(z, p.dot(z)); l.position.copy(l.target.position).addScaledVector(z, REACH[i]); l.target.updateMatrixWorld(); l.updateMatrixWorld(); });
+  set(dir, col, e) { this.dir = dir; this.last = null; for (const l of this.l) { l.color.copy(col); l.intensity = e * Math.PI; } }
+  /** Each map sits a little ahead of the skier and moves in whole texels, so edges do not crawl. The wide ones are redrawn less often: nothing in them moves fast enough to show. */
+  aim(c, fwd) {
+    const k = this.k = (this.k || 0) + 1, cut = !this.last || this.last.distanceTo(c) > 12; (this.last ??= V()).copy(c); this.l.forEach((l, i) => { l.shadow.autoUpdate = false; l.shadow.needsUpdate = cut || i === 0 || (i === 1 ? k % 2 === 0 : k % 5 === 1); }); const z = this.dir, x = V().crossVectors(Y, z).normalize(), y = V().crossVectors(z, x);
+    this.l.forEach((l, i) => { if (!l.shadow.needsUpdate) return; const h = CASC[i], t = 2 * h / l.shadow.mapSize.x, p = c.clone().addScaledVector(fwd, h * (i ? .62 : .25)), a = Math.round(p.dot(x) / t) * t, b = Math.round(p.dot(y) / t) * t; l.target.position.copy(x).multiplyScalar(a).addScaledVector(y, b).addScaledVector(z, p.dot(z)); l.position.copy(l.target.position).addScaledVector(z, REACH[i]); l.target.updateMatrixWorld(); l.updateMatrixWorld(); });
   }
 }

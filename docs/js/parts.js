@@ -29,28 +29,32 @@ export class Parts {
   }
   mesh(scene, o = {}) { const m = new THREE.Mesh(this.geometry(), paint(o.double)); m.castShadow = m.receiveShadow = true; if (o.sphere) m.geometry.boundingSphere = o.sphere; scene.add(m); return m; }
 }
+export const coat = { value: 1 }; // how much winter lies on roofs, cars and chairs: the report sets it
 const MAT = {};
 export const paint = double => MAT[double ? 1 : 0] ??= std({ vertexColors: true, side: double ? THREE.DoubleSide : THREE.FrontSide }, wear);
 const NOISE = 'float wh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float wn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(wh(i),wh(i+vec3(1,0,0)),f.x),mix(wh(i+vec3(0,1,0)),wh(i+vec3(1,1,0)),f.x),f.y),mix(mix(wh(i+vec3(0,0,1)),wh(i+vec3(1,0,1)),f.x),mix(wh(i+vec3(0,1,1)),wh(i+vec3(1,1,1)),f.x),f.y),f.z);}';
 function wear(s) { // mountain weather: every piece has its own shine, dirt runs down the sides, frost and snow settle on top
+  s.uniforms.uCoat = coat;
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 rm;varying vec2 vRM;varying vec3 vOP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=rm;vOP=position;');
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM;varying vec3 vOP;float wF;' + NOISE)
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vRM;varying vec3 vOP;float wF;uniform float uCoat;' + NOISE)
     .replace('#include <roughnessmap_fragment>', `float wq=wn(vOP*vec3(1.7,.6,1.7))*.6+wn(vOP*9.)*.4,clean=1.-smoothstep(.10,.20,vRM.x),up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;if(!gl_FrontFacing)up=-up;
-      float run=wn(vOP*vec3(5.,.32,5.))*.6+wn(vOP*vec3(17.,.7,17.))*.4;float roughnessFactor=clamp(vRM.x+(wq-.5)*.26,.04,1.);diffuseColor.rgb*=mix((.80+.34*wq)*(1.-.34*smoothstep(.50,.78,run)*(1.-abs(up))),1.,clean);
+      float roofSnow=step(.885,vRM.x)*step(.78,diffuseColor.b);diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.33,.36,.375),diffuseColor.rgb,smoothstep(.12+.3*wq,.32+.3*wq,uCoat)),roofSnow);float run=wn(vOP*vec3(5.,.32,5.))*.6+wn(vOP*vec3(17.,.7,17.))*.4;float roughnessFactor=clamp(vRM.x+(wq-.5)*.26,.04,1.);diffuseColor.rgb*=mix((.80+.34*wq)*(1.-.34*smoothstep(.50,.78,run)*(1.-abs(up))),1.,clean);
       wF=0.;
       #ifndef USE_INSTANCING
-      wF=smoothstep(.60,.78,up*.72+(wn(vOP*3.1)-.5)*.42+(wn(vOP*17.)-.5)*.22)*(1.-clean);float stuck=smoothstep(.60,.74,wn(vOP*2.3)*.45+wn(vOP*7.)*.35+wn(vOP*29.)*.20)*.38*(1.-clean)*step(-.3,up);wF=max(wF,stuck);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.90,.95),wF);roughnessFactor=mix(roughnessFactor,.9,wF);
+      wF=smoothstep(.60,.78,up*.72+(wn(vOP*3.1)-.5)*.42+(wn(vOP*17.)-.5)*.22)*(1.-clean)*smoothstep(.05,.5,uCoat);float stuck=smoothstep(.60,.74,wn(vOP*2.3)*.45+wn(vOP*7.)*.35+wn(vOP*29.)*.20)*.38*(1.-clean)*step(-.3,up)*smoothstep(.25,.9,uCoat);wF=max(wF,stuck);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.90,.95),wF);roughnessFactor=mix(roughnessFactor,.9,wF);
       #endif`)
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vRM.y*(1.-wF);')
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(vec3(wn(vOP*.8),wn(vOP*.8+7.3),wn(vOP*.8+13.7))-.5)*.07);');
 }
 function grime(s) { // signs: faded a little, with wind-packed snow stuck to them
-  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NOISE).replace('#include <map_fragment>', `#include <map_fragment>
-    {float q=wn(vWP*vec3(1.3,.5,1.3))*.6+wn(vWP*7.)*.4;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),.10)*(.80+.32*q);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.90,.95),smoothstep(.67,.80,wn(vWP*3.)*.4+wn(vWP*11.)*.3+wn(vWP*41.)*.3)*.4);}`);
+  s.uniforms.uCoat = coat;
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCoat;uniform vec4 uBack;' + NOISE).replace('#include <map_fragment>', `#include <map_fragment>
+    if(uBack.a>.5&&!gl_FrontFacing)diffuseColor.rgb=uBack.rgb*(.72+.5*wn(vWP*vec3(9.,.9,9.)));
+    {float q=wn(vWP*vec3(1.3,.5,1.3))*.6+wn(vWP*7.)*.4;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1))),.10)*(.80+.32*q);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.90,.95),smoothstep(.67,.80,wn(vWP*3.)*.4+wn(vWP*11.)*.3+wn(vWP*41.)*.3)*.4*smoothstep(.3,1.,uCoat));}`);
 }
 export const FONT = 'Overpass, "Helvetica Neue", Arial, sans-serif';
 /** A flat sign: draw(context, width, height) paints it. */
-export function board(w, h, px, draw, o = {}) { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); draw(c.getContext('2d'), c.width, c.height); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 16; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std({ map: x, roughness: o.r ?? .55, transparent: !!o.clear, alphaTest: o.clear ? .35 : 0, side: o.single ? THREE.FrontSide : THREE.DoubleSide }, grime)); m.castShadow = !o.clear; m.receiveShadow = true; return m; }
+export function board(w, h, px, draw, o = {}) { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); draw(c.getContext('2d'), c.width, c.height); const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 16; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), std({ map: x, roughness: o.r ?? .55, transparent: !!o.clear, alphaTest: o.clear ? .35 : 0, side: o.single ? THREE.FrontSide : THREE.DoubleSide }, s => { const c = C(o.back || '#6d5a45'); s.uniforms.uBack = { value: new THREE.Vector4(c.r, c.g, c.b, o.clear ? 0 : 1) }; grime(s); })); m.castShadow = !o.clear; m.receiveShadow = true; return m; }
 export const facing = (m, x, y, z, dx, dz) => { m.position.set(x, y, z); m.rotation.y = Math.atan2(dx, dz); m.updateMatrix(); m.matrixAutoUpdate = false; return m; };
 export const DIFF = { easy: ['circle', '#1a9850'], intermediate: ['square', '#1c74d8'], advanced: ['diamond', '#15171a'], expert: ['double', '#15171a'] };
 export function symbol(g, d, x, y, s, edge = '#fff') {
