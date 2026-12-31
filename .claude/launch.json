@@ -1,1 +1,14 @@
-{"version":"0.0.1","configurations":[{"name":"alpine","runtimeExecutable":"/usr/bin/python3","runtimeArgs":["-m","http.server","8734","--bind","127.0.0.1","--directory","docs"],"port":8734}]}
+{
+ "version": "0.0.1",
+ "configurations": [
+  {
+   "name": "alpine",
+   "runtimeExecutable": "/usr/bin/python3",
+   "runtimeArgs": [
+    "-c",
+    "import http.server as h,functools as f\nS=h.ThreadingHTTPServer\nS.request_queue_size=128\nS(('127.0.0.1',8734),f.partial(h.SimpleHTTPRequestHandler,directory='docs')).serve_forever()"
+   ],
+   "port": 8734
+  }
+ ]
+}

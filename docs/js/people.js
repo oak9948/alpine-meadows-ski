@@ -1,0 +1,60 @@
+// Everyone else on the hill. They ski whole runs, choose the next one, and queue for the chairs.
+// Nobody appears or disappears while you can see them.
+import { THREE, V, clamp, lerp, damp, rng, U } from './core.js';
+import { data, height, heightBase, normal, pointOn, rockAt, runAt } from './terrain.js';
+import { Skier, PALETTES, Rig, troop } from './skier.js';
+import { near, lifts } from './runs.js';
+import { trees } from './forest.js';
+const F = new THREE.Frustum(), M = new THREE.Matrix4(), S3 = new THREE.Sphere(), n1 = V(), f1 = V(), r1 = V(), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), Zax = V(0, 0, 1);
+export const frame = (g, p, h, up) => { f1.set(Math.sin(h), 0, -Math.cos(h)); f1.addScaledVector(up, -f1.dot(up)).normalize(); r1.crossVectors(f1, up).normalize(); g.position.copy(p); g.quaternion.setFromRotationMatrix(m4.makeBasis(r1, up, f1.negate())); };
+export class Crowd {
+  constructor(scene, n = 72) {
+    this.r = rng(Date.now() & 65535); const r = this.r; this.all = Array.from({ length: n }, (_, i) => { const kid = i % 9 === 4, sk = new Skier(scene, { pal: PALETTES[1 + i % 9], level: 3 }); sk.group.scale.setScalar(kid ? .74 : .95 + r() * .09); return { sk, p: V(), v: 6, h: 0, s: 0, run: null, lane: 0, want: 0, ph: r() * 6, skill: kid ? .55 : .62 + r() * .75, per: 16 + r() * 14, amp: 2.2 + r() * 3.4, up: V(0, 1, 0), lean: 0, tick: i, mode: 'none', wait: 0, down: 0 }; });
+    this.trails = this.all.map(() => [{}, {}]); this.next = 0;
+  }
+  /** Could the camera see somebody standing here? */
+  seen(x, z, cam, edge = 1.6) { const y = heightBase(x, z) + 1, d = Math.hypot(x - cam.position.x, z - cam.position.z); if (d > 1300) return false; if (!F.intersectsSphere(S3.set(V(x, y, z), edge))) return false; if (d < 60) return true; const c = cam.position; for (let k = 1; k < 16; k++) { const f = k / 16; if (heightBase(lerp(c.x, x, f), lerp(c.z, z, f)) > lerp(c.y, y, f) + .5) return false; } return true; }
+  put(o, run, s) { const q = pointOn(run, s); o.run = run; o.s = s; o.lane = o.want = (this.r() - .5) * Math.max(0, run.w - 7) * 1.2; o.p.set(q.x - q.dz * o.lane, 0, q.z + q.dx * o.lane); o.h = Math.atan2(q.dx, -q.dz); o.p.y = height(o.p.x, o.p.z); o.v = 5; o.mode = 'ski'; o.fresh = 1; o.down = 0; }
+  /** The runs round about, closest first, with how far down each one we are; then the runs they lead to. */
+  around(c) { const L = []; for (const r of data.runs) if (r.g || r.d === 'advanced') { const q = near(r, c.x, c.z); if (q.d < 140 && q.s < r.length - 40) L.push([r, q.s, q.d + (r.g ? 0 : 60)]); } L.sort((a, b) => a[2] - b[2]); for (const [r, s] of L.slice(0, 3)) if (r.length - s < 420) for (const [q, at] of r.next.slice(0, 2)) if (!L.some(e => e[0] === q)) L.push([q, Math.max(0, at - (r.length - s)), 999]); this.close = L.slice(0, 7); this.open ??= data.runs.filter(r => r.length > 150 && (r.g || r.d === 'advanced')); }
+  /** Most people are on the runs near you, and more of them below you than above. */
+  spot(k) { const R = this.r; if (k && this.close.length) { const [r, s0] = this.close[Math.floor(R() ** 1.5 * this.close.length)]; return [r, s0 + (R() < .78 ? 30 + R() * R() * 560 : -25 - R() * 170)]; } const r = this.open[Math.floor(R() * this.open.length)]; return [r, R() * r.length * .85]; }
+  /** A fresh hillful of people, for when the view has just cut to somewhere new. */
+  scatter(c) {
+    this.around(c); this.at = c.clone(); for (const o of this.all) { o.mode = 'none'; o.sk.group.visible = false; } const put = [];
+    this.all.forEach((o, i) => { for (let k = 0; k < 60; k++) { const [r, s] = this.spot(i % 10 < 6 && k < 40); if (s < 4 || s > r.length - 25) continue; const q = pointOn(r, s), d = Math.hypot(q.x - c.x, q.z - c.z); if (d < 26 || d > (i % 10 < 8 ? 700 : 1700) || put.some(p => Math.hypot(p.x - q.x, p.z - q.z) < 10)) continue; put.push(q); this.put(o, r, s); break; } });
+  }
+  /** Somebody far behind joins in again near the skier, always out of sight. */
+  move(o, c, cam) { for (let k = 0; k < 10; k++) { const [r, s] = this.spot(k < 8); if (s < 4 || s > r.length - 60) continue; const q = pointOn(r, s), d = Math.hypot(q.x - c.x, q.z - c.z); if (d < 80 || d > 640 || this.seen(q.x, q.z, cam, 34) || this.all.some(p => p !== o && p.mode === 'ski' && Math.hypot(p.p.x - q.x, p.p.z - q.z) < 12)) continue; this.put(o, r, s); return true; } return false; }
+  clear(x, z) { let ok = rockAt(x, z) < .3; if (ok) trees.each(x, z, 1.7, () => { ok = false; }); return ok; }
+  update(dt, cam, me, fx) {
+    F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const c = me.p, t = this.t = (this.t || 0) + dt; const o0 = this.all[this.next = (this.next + 1) % this.all.length]; if (this.next % 24 === 0) this.around(c); if (o0.mode !== 'none' && o0.p.distanceTo(c) > (this.next % 5 ? 560 : 1500) && !this.seen(o0.p.x, o0.p.z, cam, 34)) this.move(o0, c, cam);
+    for (const [i, o] of this.all.entries()) {
+      if (o.mode === 'none') { o.sk.group.visible = false; if (i === this.next) this.move(o, c, cam); continue; }
+      const dc = o.p.distanceTo(cam.position), dm = o.p.distanceTo(c); o.tick++;
+      if (o.down > 0) { o.down -= dt; o.v *= Math.exp(-dt * 2.5); if (o.down <= 0) o.v = 1; }
+      else if (o.mode === 'ski') {
+        const r = o.run; let q = near(r, o.p.x, o.p.z); o.s = Math.max(o.s, q.s); if (o.s > r.length - 9) { const nx = r.next.filter(e => !e[0].lift || true).slice(0, 4), k = nx.length ? nx[Math.min(nx.length - 1, Math.floor(this.r() ** 1.6 * nx.length))] : null; if (k && !(r.lift && this.r() < .8)) { o.run = k[0]; o.s = k[1]; o.want = 0; } else { o.mode = 'line'; o.L = r.lift || lifts.filter(l => l.seats).sort((a, b) => Math.hypot(a.bottom.x - o.p.x, a.bottom.z - o.p.z) - Math.hypot(b.bottom.x - o.p.x, b.bottom.z - o.p.z))[0]; o.slot = this.r(); o.wait = 6 + this.r() * 14; } continue; }
+        const look = 7 + o.v * .75, pt = pointOn(r, o.s + look), lim = Math.max(.5, r.w - 5); if ((o.tick & 15) === 0) { const ck = l => this.clear(pt.x - pt.dz * l, pt.z + pt.dx * l); if (!ck(o.want)) for (const d of [2.5, -2.5, 5, -5, 8, -8, 12, -12]) if (ck(o.want + d)) { o.want += d; break; } for (const p of this.all) { const e = p !== o && p.mode === 'ski' ? Math.hypot(p.p.x - o.p.x, p.p.z - o.p.z) : 99; if (e < 6) { o.want += (p.lane > o.lane ? -1 : 1) * 2.2; break; } } if (dm < 16 && dm > .1) { const side = Math.sign((c.x - o.p.x) * -pt.dz + (c.z - o.p.z) * pt.dx) || 1; o.want -= side * 3; } o.want = clamp(o.want, -lim, lim); }
+        o.lane += clamp(o.want - o.lane, -3 * dt, 3 * dt); o.ph += o.v / o.per * 6.283 * dt; const sw = Math.sin(o.ph) * Math.min(o.amp, lim * .7), tx = pt.x - pt.dz * (o.lane + sw), tz = pt.z + pt.dx * (o.lane + sw), want = Math.atan2(tx - o.p.x, -(tz - o.p.z)); let dh = Math.atan2(Math.sin(want - o.h), Math.cos(want - o.h)); const turn = clamp(dh * 2.6, -1.5, 1.5); o.h += turn * dt;
+        normal(o.p.x, o.p.z, n1, 1.2); const g = -(n1.x * Math.sin(o.h) - n1.z * Math.cos(o.h)) / n1.y * -1, vt = o.skill * clamp(4.5 + g * 27, 3, 17) * (dm < 9 && dm > 1 ? .8 : 1); o.v += (vt - o.v) * damp(.7, dt); o.lean += (clamp(turn * o.v / 9.81, -.75, .75) - o.lean) * damp(5, dt);
+      } else { // off to the lift line, then up
+        const L = o.L, b = L.bottom, d = b.d, a = 9 + o.slot * 13, sd = (o.slot * 7 % 1 - .5) * 5, load = o.wait <= 0, tx = b.x - d[0] * (load ? -3.4 : a) - d[1] * (load ? 1 : 0) * L.gauge + -d[1] * (load ? 0 : sd), tz = b.z - d[1] * (load ? -3.4 : a) + d[0] * (load ? 1 : 0) * L.gauge + d[0] * (load ? 0 : sd), ds = Math.hypot(tx - o.p.x, tz - o.p.z), want = ds > .8 ? Math.atan2(tx - o.p.x, -(tz - o.p.z)) : Math.atan2(d[0], -d[1]); const dh = Math.atan2(Math.sin(want - o.h), Math.cos(want - o.h)); o.h += clamp(dh * 3, -2, 2) * dt; o.v += (Math.min(6, ds * .7) * (Math.abs(dh) < 1.2 ? 1 : .3) - o.v) * damp(1.6, dt); o.lean *= Math.exp(-dt * 4); if (ds < 1.2) o.v *= Math.exp(-dt * 6); if (ds < 2) o.wait -= dt;
+        if (load && ds < 1.6 && fx.board(L, i)) { o.mode = 'none'; o.sk.group.visible = false; continue; } if (o.wait < -40) o.wait = 5;
+      }
+      o.p.x += Math.sin(o.h) * o.v * dt; o.p.z -= Math.cos(o.h) * o.v * dt; o.p.y = height(o.p.x, o.p.z); o.sk.group.visible = true;
+      if (dm < .85 && me.down <= 0 && o.down <= 0 && Math.abs(me.speed - 0) + o.v > 3.5) { me.fall('Ran into another skier'); o.down = 3; }
+      const rate = dc < 90 ? 1 : dc < 320 ? 3 : 9; if (o.fresh || o.tick % rate === 0) { o.fresh = 0; normal(o.p.x, o.p.z, n1, .9); o.up.lerp(n1, .35).normalize(); frame(o.sk.group, o.p, o.h, o.up); o.sk.setLevel(dc < 9 ? 0 : dc < 32 ? 1 : dc < 85 ? 2 : 3); const st = o.mode === 'line' && o.v < .5; o.sk.pose({ crouch: st ? .02 : .30 + .22 * Math.abs(o.lean), lean: o.lean, edge: clamp(o.lean * 1.5, -1, 1), look: st ? Math.sin(t * .5 + i) * .5 : -o.lean * .2, wedge: o.skill < .6 && o.mode === 'ski' ? .7 : 0, push: o.mode === 'line' && o.v > .4 && o.v < 2 ? (t * .9 + i) % 1 : 0, flail: o.down > 0 ? clamp(o.down) * .8 : 0, time: t + i * 3 }, dt * rate); if (o.down > 0) { o.sk.group.position.y += .25; o.sk.group.quaternion.multiply(q4.setFromAxisAngle(Zax, 1.25 * clamp(o.down * 2))); } }
+      if (dc < 48 && o.v > .8 && o.down <= 0 && fx.trails) for (const k of [0, 1]) { const g = (k ? .14 : -.14), cx = Math.cos(o.h), cz = Math.sin(o.h); fx.trails.ski(this.trails[i][k], o.p.x + cx * g, o.p.z + cz * g, cx, cz, .05 + .05 * Math.abs(o.lean), .6, .5); } else { this.trails[i][0].on = this.trails[i][1].on = 0; }
+    }
+  }
+}
+/** People standing about: in the lift lines and on the lodge and Chalet decks. */
+export class Standing {
+  constructor(scene) {
+    const r = rng(6), at = []; for (const L of lifts) if (L.seats) { const n = { 'Summit Six': 22, Roundhouse: 16, 'Treeline Cirque': 18, 'Sherwood Express': 12, Scott: 11, Lakeview: 7, 'Alpine Bowl': 6, Yellow: 4, Kangaroo: 6, Meadow: 7, Subway: 5 }[L.name] || 4, b = L.bottom, d = b.d; for (let i = 0; i < n; i++) { const row = Math.floor(i / 3), a = 10.5 + row * 2.1 + r() * .4, s = (i % 3 - 1) * 1.35 + (r() - .5) * .3 - (L.S.det ? 0 : 1.2); at.push([b.x - d[0] * a - d[1] * s, b.z - d[1] * a + d[0] * s, Math.atan2(d[0], -d[1]) + (r() - .5) * .35, 1]); } }
+    for (let i = 0; i < 46; i++) { const chalet = i < 16; at.push(chalet ? [202 + r() * 12, -557 + r() * 24, r() * 6.28, 0] : [-85 + r() * 62, -1072 + r() * 17, r() * 6.28, 0]); }
+    this.sets = Array.from({ length: 8 }, (_, k) => { const rig = new Rig(), foot = k >= 5, L = at.filter((a, i) => (a[3] ? i % 5 : 5 + i % 3) === k).map(([x, z, h]) => { q4.setFromAxisAngle(V(0, 1, 0), -h); return { x, z, m: new THREE.Matrix4().compose(V(x, heightBase(x, z) + (foot ? -.03 : 0), z), q4, V(1, 1, 1).multiplyScalar(.93 + r() * .1)) }; }); return { t: troop(scene, rig, PALETTES[(k * 3 + 1) % 10], L.length, foot ? 2 : 0), rig, L, k }; }); this.at = at; this.t = 0;
+  }
+  update(dt, cam) { this.t += dt; this.i = ((this.i || 0) + 1) % 8; const s = this.sets[this.i], k = s.k; s.rig.pose({ crouch: .03 + .03 * Math.sin(this.t * .7 + k), lean: Math.sin(this.t * .45 + k * 2) * .05, look: Math.sin(this.t * .33 + k * 1.7) * .7, counter: Math.sin(this.t * .27 + k) * .15, time: this.t * .5 + k * 5 }, dt * 8); s.t.begin(); for (const p of s.L) { const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z); if (d < 900) s.t.add(p.m, d); } s.t.end(); }
+}
