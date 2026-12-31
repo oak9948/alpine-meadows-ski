@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alpine Meadows ski simulation</title>
+<meta name="claude:search" content="A 3D browser ski game on the real terrain of Alpine Meadows, the Alpine side of Palisades Tahoe. Pick a chairlift, sky and snow, ski any line across the connected mountain, and ride the lifts back up. Chase and goggle views, trail map, best times. A skiing simulator in deep green, white and trail-sign yellow.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12382c">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+</head>
+<body data-state="load">
+<canvas id="view" aria-label="Ski game"></canvas>
+<div id="nub" hidden><i id="knob"></i></div>
+
+<main id="home" hidden>
+  <header><h1>Alpine Meadows</h1><p>Ski simulation</p></header>
+  <section>
+    <div class="now"><h2 id="liftname"></h2><p id="liftinfo"></p></div>
+    <div id="lifts" role="group" aria-label="Pick a chairlift"></div>
+    <div class="row">
+      <button id="go" class="main">Go skiing</button>
+      <label>Sky <select id="sky"></select></label>
+      <label>Snow <select id="snow"></select></label>
+      <button id="lucky">Surprise me</button>
+      <button id="homemap">Trail map</button>
+    </div>
+    <p class="keys"><kbd>←</kbd><kbd>→</kbd> Carve <kbd>↑</kbd> Push, tuck <kbd>↓</kbd> Brake <kbd>Space</kbd> Jump <kbd>1</kbd><kbd>2</kbd> Chase, goggles <kbd>T</kbd> Map <kbd>R</kbd> Restart <kbd>Esc</kbd> Pause</p>
+    <p class="credit">An unofficial fan game, not connected with Palisades Tahoe. Inspired by Nick Atkins’ <a href="https://palisades.slippytoad.com/">Palisades Tahoe Ski Simulation</a>. Elevation and imagery: USGS, with one knoll graded down above the Sherwood chair. Distant terrain: Mapzen terrain tiles. Runs, lifts and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <div class="tl"><b id="clock">0:00.0</b><span id="drop"></span></div>
+  <div class="bl"><canvas id="mini" width="320" height="320" role="button" aria-label="Open the trail map"></canvas><div><canvas id="sym" width="64" height="40" aria-hidden="true"></canvas><b id="run"></b><span id="grade"></span></div></div>
+  <div class="br"><b id="speed">0</b><span id="unit">mph</span></div>
+  <button id="board" class="main" hidden>Ride<kbd>Enter</kbd></button>
+  <button id="pausebtn">Pause</button>
+  <div class="touch"><button id="tbrake">Brake</button><button id="tjump">Jump</button></div>
+</div>
+<p id="note" role="status" hidden></p>
+
+<div id="rideui" hidden><p>Riding <b id="ridename"></b></p><div class="bar"><i id="ridebar"></i></div><button id="skip" class="main">Skip to the top</button></div>
+
+<section id="pause" class="panel" hidden><h2>Paused</h2><button id="resume" class="main">Keep skiing</button><button id="restart">Restart the run</button><button id="pausemap">Trail map</button><button id="viewbtn"></button><button id="unitbtn"></button><button id="tohome">Pick another lift</button></section>
+<section id="done" class="panel" hidden><h2 id="donehead"></h2><dl id="stats"></dl><p id="doneruns"></p><button id="rideagain" class="main"></button><button id="keep">Keep skiing</button><button id="donemap">Trail map</button><button id="donehome">Pick another lift</button></section>
+<section id="map" hidden><canvas id="sheet" aria-label="Trail map of Alpine Meadows"></canvas><aside><h2 id="pickname"></h2><p id="pickinfo"></p><button id="skithis" class="main" disabled>Ski it</button><button id="mapback">Back</button><ul><li><i style="background:#17a05a"></i>Easy</li><li><i style="background:#1766c9"></i>Intermediate</li><li><i style="background:#16181a"></i>Advanced</li><li><i style="background:#b3261e"></i>Expert</li><li><i style="background:#c43d10"></i>Lift</li><li><i class="dash"></i>Dashed is ungroomed</li></ul></aside></section>
+
+<button id="sound" aria-pressed="true">Sound on</button>
+<div id="load"><h1>Alpine Meadows</h1><div class="bar"><i id="bar"></i></div><p id="loadmsg" role="status">Fetching the survey</p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
