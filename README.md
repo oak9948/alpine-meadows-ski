@@ -15,7 +15,7 @@ Pick a chair, then a run from the board at the top. An arrow leads you to it. Sk
 | Key | |
 | --- | --- |
 | ← → | Carve; spin in the air off a jump |
-| ↑ | Push off, then tuck; climb out of a tree well |
+| ↑ | Start from the board at the top, push off, then tuck; climb out of a tree well |
 | ↓ | Brake; hold from a standstill to back up |
 | Space | Jump (hold for more) |
 | 1, 2 | Chase view, goggle view |
@@ -43,6 +43,8 @@ Press **Paste a report** and paste the whole [OpenSnow page for Palisades Tahoe]
 - which runs are groomed, and how much has fallen on them since
 - which chairs run, how busy it is, the wind, the cloud and the light
 - the notices patrol hangs under each board: deep snow, thin cover, avalanche work
+
+The switch on the card turns the report off. You then get good mid-winter snow with every chair running, and pick the sky yourself. Switch it back on and your report is still there.
 
 **Live snow sensors** reads two government snow stations beside the resort and the weather for the top of the hill. A report with a forecast lets you ski the next few days. Four past days are built in, from a 28-inch December to the 151 inches of March 2023.
 
@@ -100,6 +102,8 @@ Tests run in the browser console:
 ```js
 t = await import('./test.js')
 t.all()                  // an autopilot skis every run
+t.startTest()            // from every lift: buttons in sight, and the up arrow gets you moving
+t.screenTest()           // every button on every screen in sight, at this window size
 t.rockTest()             // skis over rock at speed: it must always be felt
 t.crashTest()            // how far each fall slides
 t.powderTest()           // how deep the skis ride at each speed

@@ -13,8 +13,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312382c'/%3E%3Cpath d='M4 25 13 9l5 8 3-5 7 13z' fill='%23fff'/%3E%3Cpath d='m13 9 3 5-3 2-3-2z' fill='%23f5b700'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=3","./js/brush.js":"./js/brush.js?v=3","./js/core.js":"./js/core.js?v=3","./js/forest.js":"./js/forest.js?v=3","./js/gear.js":"./js/gear.js?v=3","./js/landmarks.js":"./js/landmarks.js?v=3","./js/lifts.js":"./js/lifts.js?v=3","./js/map.js":"./js/map.js?v=3","./js/parks.js":"./js/parks.js?v=3","./js/parts.js":"./js/parts.js?v=3","./js/people.js":"./js/people.js?v=3","./js/physics.js":"./js/physics.js?v=3","./js/report.js":"./js/report.js?v=3","./js/reportui.js":"./js/reportui.js?v=3","./js/runs.js":"./js/runs.js?v=3","./js/skier.js":"./js/skier.js?v=3","./js/sky.js":"./js/sky.js?v=3","./js/snowfx.js":"./js/snowfx.js?v=3","./js/stations.js":"./js/stations.js?v=3","./js/terrain.js":"./js/terrain.js?v=3","./js/village.js":"./js/village.js?v=3"}}</script>
+<link rel="stylesheet" href="style.css?v=4">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=4","./js/brush.js":"./js/brush.js?v=4","./js/core.js":"./js/core.js?v=4","./js/forest.js":"./js/forest.js?v=4","./js/gear.js":"./js/gear.js?v=4","./js/landmarks.js":"./js/landmarks.js?v=4","./js/lifts.js":"./js/lifts.js?v=4","./js/map.js":"./js/map.js?v=4","./js/parks.js":"./js/parks.js?v=4","./js/parts.js":"./js/parts.js?v=4","./js/people.js":"./js/people.js?v=4","./js/physics.js":"./js/physics.js?v=4","./js/report.js":"./js/report.js?v=4","./js/reportui.js":"./js/reportui.js?v=4","./js/runs.js":"./js/runs.js?v=4","./js/skier.js":"./js/skier.js?v=4","./js/sky.js":"./js/sky.js?v=4","./js/snowfx.js":"./js/snowfx.js?v=4","./js/stations.js":"./js/stations.js?v=4","./js/terrain.js":"./js/terrain.js?v=4","./js/village.js":"./js/village.js?v=4"}}</script>
 </head>
 <body data-state="load">
 <canvas id="view" aria-label="Ski game"></canvas>
@@ -24,7 +24,7 @@
 <main id="home" hidden>
   <header><h1>Alpine Meadows</h1><p>Ski simulation</p></header>
   <aside id="snowcard" aria-labelledby="repday">
-    <div class="head"><h2>Snow report</h2><span id="repday"></span></div>
+    <div class="head"><h2>Snow report</h2><span id="repday"></span><button id="repon" role="switch" aria-checked="true" aria-label="Use the snow report"><i></i><b>On</b></button></div>
     <dl id="repnums"></dl>
     <p id="repsay"></p>
     <div id="repdays" role="group" aria-label="Pick a day to ski" hidden></div>
@@ -62,7 +62,7 @@
   <div id="stops" class="seg" role="group" aria-label="Get off at" hidden><button id="stopmid">Mid-station</button><button id="stoptop">Top</button></div>
   <canvas id="route" aria-hidden="true"></canvas>
   <div id="boardlist"></div>
-  <footer><button id="free" class="main">Free run</button><button id="boardmap">Trail map</button><button id="boardback">Other lifts</button></footer>
+  <footer><button id="free" class="main">Free run<kbd>↑</kbd></button><button id="boardmap">Trail map</button><button id="boardback">Other lifts</button></footer>
 </section>
 
 <div id="hud" hidden>
@@ -88,6 +88,6 @@
 // If part of the game does not arrive, try once more, then say so.
 addEventListener('error', e => { if (e.target?.tagName !== 'SCRIPT') return; let again = false; try { again = !sessionStorage.alpineRetry; sessionStorage.alpineRetry = 1; } catch { /* private window */ } if (again) return void setTimeout(() => location.reload(), 600); document.getElementById('load').classList.add('bad'); document.getElementById('loadmsg').textContent = 'The mountain did not finish loading. Check your connection, then reload the page.'; }, true);
 </script>
-<script type="module" src="js/main.js?v=3"></script>
+<script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>

@@ -97,6 +97,8 @@ export function settle(r = {}, { groomers = [] } = {}) {
   c.groomed = new Set(r.groomed?.length ? r.groomed : groomers); c.onGroomed = clamp(n24 / 26, 0, 1) * (c.snowing ? .16 : .05); // snow that has come down since the cats finished, metres
   c.closed = new Set(r.closed || (c.gust >= 75 ? UPPER : c.gust >= 60 ? ['Summit Six', 'Alpine Bowl', 'Sherwood Express', 'Scott'] : [])); return c;
 }
+/** The hill with the report switched off: a few inches overnight, groomed after, on a good mid-winter base. */
+export const PLAIN = { date: '2026-02-01', place: 'Alpine Meadows', new24: 3, new48: 5, new72: 6, new5: 9, depth: 74, depthLow: 66, temp: 24, hi: 28, lo: 16, wind: 5, gust: 9, dir: 'SW', sky: 'clear', surface: 'packed', closed: [], read: [] };
 /** The report for a day further on: what is forecast comes down, and the rest settles. */
 export function advance(r, k) {
   if (!k || !r.days?.length) return r; const o = { ...r }; let d = r.depth ?? 60, h = [r.new24 || 0, Math.max(0, (r.new48 ?? r.new24 ?? 0) - (r.new24 || 0)), 0, 0, 0]; const rest = Math.max(0, (r.new5 ?? 0) - h[0] - h[1]); h[2] = rest * .5; h[3] = rest * .3; h[4] = rest * .2;
