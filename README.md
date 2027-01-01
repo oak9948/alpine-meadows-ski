@@ -65,7 +65,7 @@ Many school, work and guest networks block direct connections. Then your positio
 
 ## Bringing a dog
 
-Press **Pick a dog** on the home screen or in the pause menu. Four are ski patrol dogs in their vests: golden retriever, black Labrador, border collie and German shepherd. Four are pets: husky, corgi, Bernese mountain dog and dachshund.
+Press **Pick a dog** on the home screen or in the pause menu. Four are ski patrol dogs in their vests: golden retriever, black Labrador, border collie and German shepherd. Five are pets: husky, corgi, Bernese mountain dog, dachshund, and Rooster, a black and white dog made after a real one.
 
 - Your dog runs beside you, goes round trees and rocks, and sits down when you stop. In goggle view it runs ahead, where you can see it.
 - It runs no faster than a real dog of its kind on snow, from 16 mph for the dachshund to 27 for the border collie, and slower in powder. Ski faster and it drops behind, then catches up when you slow down.

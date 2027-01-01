@@ -22,4 +22,4 @@ World units are metres: x = (longitude + 120.2375) × 86435, east; z = (39.1545 
    - `needpack.py` and the `p_*.py` files write `need.webp`, `mask.bin`, `lift.bin`, `ground.webp`, `brush.bin`, `midthin.webp` and `farthin.webp`. `far2.py` gets the thin-snow picture of the surroundings.
 5. **`tex/`** paints the textures: `snow.py` (chop, crumb, wind, worn), `rock.py` (rock, soil), `bough.py` (fir, pine) with `join.py`, and `bark.py OUT`. `ship.py` saves the snow and rock ones.
 6. **`body/bake.py OUT`** sculpts the skier.
-7. **`dog/bake.py OUT [breed ...]`** sculpts the dogs: one anatomy and eight breeds, each with its own build and hair.
+7. **`dog/bake.py OUT [breed ...]`** sculpts the dogs: one anatomy, eight breeds and Rooster, each with its own build and hair.
