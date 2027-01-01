@@ -33,7 +33,7 @@ A gamepad works too.
 
 - **Speed:** air resistance and friction under your skis hold you back, and every turn costs speed. On a 15-degree groomer you settle at about 43 mph in a tuck, 37 standing and 26 in steady turns. Knee-deep powder on the same slope holds you to about half that. Wet snow is slower than dry, and ice is quicker.
 - **Powder:** go slowly and you sink to the knee; pick up speed and your skis float.
-- **Tree wells:** the snow is hollow round the trunks. Drift in slowly and you are stuck until you climb out.
+- **Tree wells:** the snow is hollow round the trunks, less so the less of a tree sticks out, and not at all where one is buried. Drift in slowly and you are stuck until you climb out.
 - **Rocks:** low rock slows and shakes you, and you may ride it out if you stay straight. Cliffs, boulders, trees and towers stop you.
 - **Ropes and bamboo:** they are thin. Ski through one and it slows you and falls over. Signs on real posts stop you.
 - **Crashes:** a slip stops within a few metres. A hard one takes your skis and poles, and you get them back once you are up.
