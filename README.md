@@ -73,14 +73,14 @@ Many school, work and guest networks block direct connections. Then your positio
 
 ## Bringing a dog
 
-Press **Pick a dog** on the home screen or in the pause menu. Four are ski patrol dogs in their vests: golden retriever, black Labrador, border collie and German shepherd. Five are pets: husky, corgi, Bernese mountain dog, dachshund, and Rooster, a black and white dog made after a real one.
+Press **Pick a dog** on the home screen or in the pause menu. Four are ski patrol dogs in their vests: golden retriever, black Labrador, border collie and German shepherd. Three are pets: husky, corgi, and Rooster, a black and white dog made after a real one.
 
 - Your dog runs beside you, goes round trees and rocks, and sits down when you stop. In goggle view it runs ahead, where you can see it.
-- It runs no faster than a real dog of its kind on snow, from 16 mph for the dachshund to 27 for the border collie, and slower in powder. Ski faster and it drops behind, then catches up when you slow down.
+- It runs no faster than a real dog of its kind on snow, from 19 mph for the corgi to 27 for the border collie, and slower in powder. Ski faster and it drops behind, then catches up when you slow down.
 - After a big drop or a hard bump it may fall. It rolls, gets up, shakes off the snow and runs after you.
 - If you fall, it comes to you. Patrol dogs then look for the skis and poles you lost.
 - On a chairlift it takes the seat beside you.
-- The corgi and the dachshund get into your backpack once you are faster than they can run, and out again when you slow down.
+- The corgi gets into your backpack once you are faster than it can run, and out again when you slow down.
 - In a group, everybody sees everybody's dog.
 
 ## Feeding it a snow report
