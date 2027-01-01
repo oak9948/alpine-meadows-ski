@@ -1,6 +1,6 @@
 # Alpine Meadows ski simulation
 
-Ski the Alpine side of Palisades Tahoe in your browser, on the snow it has today. Laser-surveyed ground, 111,000 surveyed trees, 12 lifts and 109 named runs.
+Ski the Alpine side of Palisades Tahoe in your browser, on the snow it has today. Laser-surveyed ground, 111,000 surveyed trees, 12 lifts and 109 named runs. Up to four friends can ski it together.
 
 **Play it: https://oak9948.github.io/alpine-meadows-ski/** (made for a laptop, in Chrome or Edge)
 
@@ -37,6 +37,18 @@ A gamepad works too.
 - **Rocks:** low rock slows and shakes you, and you may ride it out if you stay straight. Cliffs, boulders, trees and towers stop you.
 - **Crashes:** a slip stops within a few metres. A hard one takes your skis and poles, and you get them back once you are up.
 - **Parks:** jumps, boxes and rails at Tiegel Terrain Park and the Shreadows. Spins and air time are counted.
+
+## Skiing with friends
+
+Press **Ski with friends**, put in your name and start a group. You get a six-character code and a link to send. Up to four people ski together, each on their own computer.
+
+- Everybody skis the snow, day, time and sky of whoever has been in the group longest. Your own settings come back when you leave.
+- Friends have their name over their head, or at the edge of the screen on the side they are on. Both maps show them too.
+- **Go there**, on the card, puts you beside a friend. Board a lift soon after one and you share the chair.
+- Your pause stops you, not them.
+- If you reload the page, press Join again and you are back.
+
+There is no game server. Free public networks introduce your browsers to each other, and what they pass on is encrypted with your code. After that the browsers talk directly, which means people in a group can see each other's internet address, so share the code only with people you know. Some school and work networks block direct connections. If two of you cannot reach each other but a third can reach both, the third one's game passes things on.
 
 ## Feeding it a snow report
 
@@ -101,6 +113,7 @@ Then open http://localhost:8000. Opening `index.html` as a file will not work. A
 | `skier.js`, `people.js` | The figure, and everyone else on the hill |
 | `lifts.js`, `stations.js`, `village.js`, `landmarks.js`, `parks.js`, `parts.js` | Lifts and their stations, lodges, boulders, signs, towers and jumps |
 | `runs.js`, `map.js` | How runs and lifts connect, and the trail map |
+| `friends.js`, `link.js` | Skiing with friends: who is in the group, whose snow it is and where everybody is; how the browsers find each other |
 | `sky.js`, `snowfx.js`, `audio.js`, `core.js` | Light and weather, tracks and spray, sound, shared code |
 | `main.js` | Screens, camera and controls |
 
@@ -120,6 +133,7 @@ t.powderTest()           // how deep the skis ride at each speed
 t.wellTest()             // into a tree well and out again
 await t.parkTest()       // every jump, box and rail
 await t.wristTest()      // no wrist bends further than a real one
+await t.friendsTest()    // four in a group and a fifth refused, late and lost messages, sharing a chair, leaving
 t.solidTest()            // trees, towers, boulders, signs, buildings
 t.people('Weasel Run')   // nobody may vanish while you can see them
 t.speed('Weasel Run')    // milliseconds per frame
@@ -137,5 +151,6 @@ r.check()                // thirteen ways of writing a snow report
 - Snow cover, ground colour and winter surroundings: contains modified Copernicus Sentinel data 2017 to 2026.
 - Snow depth: USDA Natural Resources Conservation Service. Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 - Distant heights: [Mapzen terrain tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+- Online play uses [Trystero](https://github.com/dmotz/trystero) (MIT), which meets through public MQTT brokers and Nostr relays.
 - Drawn with [Three.js](https://threejs.org/). Lettering is [Overpass](https://overpassfont.org/).
 - Every model, texture and sound was made for this game.

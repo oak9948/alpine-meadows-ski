@@ -189,13 +189,14 @@ export function seated(L, time = L.t) { const s = sets.find(q => q.L === L), at 
 export function board(L, who) { const s = sets.find(q => q.L === L); if (!s || !L.seats || L.closed || L.phase > .25) return false; const i = chairAt(s, L.t)(Math.round(3 / s.gap) % s.n); for (let k = 0; k < L.seats; k++) if (!s.full[i * L.seats + k]) { s.full[i * L.seats + k] = 1 + who % 6; return true; } return true; }
 const M4 = new THREE.Matrix4(), seatM = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = V(1, 1, 1), at = V(), off = V(), E = new THREE.Euler();
 export function chairFrame(L, time, out, swing = 0) { along(L, time, at); Q.setFromEuler(E.set(0, Math.atan2(-at.dx, -at.dz), swing, 'YXZ')); return out.compose(at, Q, ONE); }
+/** skip: the people who are drawn as skiers of their own, each with a lift, a time and a seat. */
 export function update(t, cam, skip, look) {
   for (const p of people) p.begin();
-  for (const s of sets) { const { L, m, far, n, gap, full } = s, at1 = chairAt(s, L.t ?? t);
+  for (const s of sets) { const { L, m, far, n, gap, full } = s, at1 = chairAt(s, L.t ?? t), own = skip.filter(q => q.L === L);
     const near = L.T.some(q => Math.abs(q.x - cam.x) < 520 && Math.abs(q.z - cam.z) < 520), time = L.t ?? t; L.phase = time % gap; let mc = 0, fc = 0;
     for (let i = 0; i < n; i++) { const tt = i * gap + L.phase, sw = Math.sin(t * .8 + (i - Math.floor(time / gap)) * 1.7) * .018; chairFrame(L, tt, M4, sw); const d2 = at.distanceToSquared(cam); if (d2 > 4900 && (at.x - cam.x) * look.x + (at.z - cam.z) * look.z < .25 * Math.sqrt(d2)) continue; if (d2 < 4900) m.setMatrixAt(mc++, M4); else if (d2 < 3.2e6) far.setMatrixAt(fc++, M4);
-      if (!L.seats || L.closed || !near || tt > L.upT - 1.5 || tt < 3 || d2 > 420 * 420) continue; const mine = skip && skip.L === L && Math.abs(tt - skip.t % L.lap) < gap * .45;
-      for (let k = 0; k < L.seats; k++) { const f = full[at1(i) * L.seats + k]; if (!f || (mine && !k)) continue; const im = people[f - 1]; off.set((k - (L.seats - 1) / 2) * .53, -L.hang - im.hip.y + .13, -im.hip.z + .02).applyMatrix4(M4); im.add(seatM.compose(off, Q, ONE), off.distanceTo(cam)); } }
+      if (!L.seats || L.closed || !near || tt > L.upT - 1.5 || tt < 3 || d2 > 420 * 420) continue;
+      for (let k = 0; k < L.seats; k++) { const f = full[at1(i) * L.seats + k]; if (!f || own.some(q => (q.seat || 0) === k && Math.abs(tt - q.t % L.lap) < gap * .45)) continue; const im = people[f - 1]; off.set((k - (L.seats - 1) / 2) * .53, -L.hang - im.hip.y + .13, -im.hip.z + .02).applyMatrix4(M4); im.add(seatM.compose(off, Q, ONE), off.distanceTo(cam)); } }
     m.count = mc; far.count = fc; m.visible = mc > 0; far.visible = fc > 0; m.instanceMatrix.needsUpdate = far.instanceMatrix.needsUpdate = true;
   } for (const p of people) p.end();
 }

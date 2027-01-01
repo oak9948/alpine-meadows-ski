@@ -14,11 +14,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800;900&display=swap">
 <link rel="stylesheet" href="style.css?v=7">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=7","./js/brush.js":"./js/brush.js?v=7","./js/core.js":"./js/core.js?v=7","./js/forest.js":"./js/forest.js?v=7","./js/gear.js":"./js/gear.js?v=7","./js/landmarks.js":"./js/landmarks.js?v=7","./js/lifts.js":"./js/lifts.js?v=7","./js/map.js":"./js/map.js?v=7","./js/parks.js":"./js/parks.js?v=7","./js/parts.js":"./js/parts.js?v=7","./js/people.js":"./js/people.js?v=7","./js/physics.js":"./js/physics.js?v=7","./js/report.js":"./js/report.js?v=7","./js/reportui.js":"./js/reportui.js?v=7","./js/runs.js":"./js/runs.js?v=7","./js/skier.js":"./js/skier.js?v=7","./js/sky.js":"./js/sky.js?v=7","./js/snowfx.js":"./js/snowfx.js?v=7","./js/stations.js":"./js/stations.js?v=7","./js/terrain.js":"./js/terrain.js?v=7","./js/village.js":"./js/village.js?v=7"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=7","./js/brush.js":"./js/brush.js?v=7","./js/core.js":"./js/core.js?v=7","./js/forest.js":"./js/forest.js?v=7","./js/friends.js":"./js/friends.js?v=7","./js/gear.js":"./js/gear.js?v=7","./js/landmarks.js":"./js/landmarks.js?v=7","./js/lifts.js":"./js/lifts.js?v=7","./js/link.js":"./js/link.js?v=7","./js/map.js":"./js/map.js?v=7","./js/parks.js":"./js/parks.js?v=7","./js/parts.js":"./js/parts.js?v=7","./js/people.js":"./js/people.js?v=7","./js/physics.js":"./js/physics.js?v=7","./js/report.js":"./js/report.js?v=7","./js/reportui.js":"./js/reportui.js?v=7","./js/runs.js":"./js/runs.js?v=7","./js/skier.js":"./js/skier.js?v=7","./js/sky.js":"./js/sky.js?v=7","./js/snowfx.js":"./js/snowfx.js?v=7","./js/stations.js":"./js/stations.js?v=7","./js/terrain.js":"./js/terrain.js?v=7","./js/village.js":"./js/village.js?v=7"}}</script>
 </head>
 <body data-state="load">
 <canvas id="view" aria-label="Ski game"></canvas>
 <div id="labels" aria-hidden="true" hidden></div>
+<div id="tags" aria-hidden="true" hidden></div>
 <div id="nub" hidden><i id="knob"></i></div>
 
 <main id="home" hidden>
@@ -27,6 +28,7 @@
     <div class="head"><h2>Snow report</h2><span id="repday"></span><button id="repon" role="switch" aria-checked="true" aria-label="Use the snow report"><i></i><b>On</b></button></div>
     <dl id="repnums"></dl>
     <p id="repsay"></p>
+    <p id="repfrom" hidden></p>
     <div id="repdays" role="group" aria-label="Pick a day to ski" hidden></div>
     <div class="acts"><button id="feed" class="main">Paste a report</button><button id="sensors">Live snow sensors</button></div>
     <p id="repsrc"></p>
@@ -36,6 +38,7 @@
     <div id="lifts" role="group" aria-label="Pick a chairlift"></div>
     <div class="row">
       <button id="go" class="main">Go skiing</button>
+      <button id="friendsbtn">Ski with friends</button>
       <label>Time <select id="hour"></select></label>
       <label>Sky <select id="sky"></select></label>
       <button id="homemap">Trail map</button>
@@ -69,6 +72,23 @@
   <footer><p>Follow the yellow arrow to your run, then to a chairlift. Stop beside the lift to ride back up.</p><button id="howgo" class="main">Got it</button></footer>
 </div></section>
 
+<section id="group" hidden role="dialog" aria-modal="true" aria-labelledby="grouphead"><div class="in" tabindex="-1">
+  <header><h2 id="grouphead">Ski with friends</h2><button id="groupclose">Close</button></header>
+  <div id="meet">
+    <label>Your name<input id="myname" maxlength="14" autocomplete="off" spellcheck="false"></label>
+    <div><h3>Start a group</h3><p>You get a code for up to three friends. Everybody skis on your snow.</p><button id="groupnew" class="main">Start a group</button></div>
+    <form id="joinform"><h3>Join a group</h3><p>Type the code your friend gave you.</p><span><input id="joincode" placeholder="ABC 234" aria-label="Group code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="groupjoin">Join</button></span></form>
+  </div>
+  <div id="seek" hidden><p>Looking for group</p><b id="seekcode"></b><div class="bar"><i></i></div></div>
+  <div id="crew" hidden>
+    <div><p>Send your friends the link, or read them this code.</p><b id="groupcode"></b><button id="invite" class="main">Copy invite link</button></div>
+    <ul id="crewlist"></ul>
+  </div>
+  <p id="groupsay" role="status"></p>
+  <footer id="groupfoot" hidden><button id="groupleave">Leave the group</button><button id="groupgo" class="main">Go skiing</button></footer>
+  <p class="fine">Your computers connect straight to each other, so people in your group can see your internet address. Share the code only with people you know.</p>
+</div></section>
+
 <section id="board" hidden aria-labelledby="boardname">
   <header><h2 id="boardname"></h2><span id="boardfeet"></span></header>
   <div id="stops" class="seg" role="group" aria-label="Get off at" hidden><button id="stopmid">Mid-station</button><button id="stoptop">Top</button></div>
@@ -90,7 +110,7 @@
 
 <div id="rideui" hidden><p>Riding <b id="ridename"></b></p><div class="bar"><i id="ridebar"></i></div><div id="offs" class="seg" role="group" aria-label="Where to get off" hidden><button id="offmid">Mid-station</button><button id="offtop">Top</button></div><button id="skip" class="main">Skip to the top</button></div>
 
-<section id="pause" class="panel" hidden><h2>Paused</h2><button id="resume" class="main">Keep skiing</button><button id="restart">Restart the run</button><button id="pausemap">Trail map</button><button id="howpause">How to ski</button><button id="viewbtn"></button><button id="labelbtn"></button><button id="jacket">Change jacket</button><button id="unitbtn"></button><label class="opt">Volume <input id="vol" type="range" min="0" max="100" step="5"></label><label class="opt">Picture <select id="detail"><option value="auto">Automatic</option><option value="full">Full sharpness</option><option value="saver">Battery saver</option></select></label><button id="tohome">Pick another lift</button></section>
+<section id="pause" class="panel" hidden><h2>Paused</h2><button id="resume" class="main">Keep skiing</button><button id="restart">Restart the run</button><button id="pausemap">Trail map</button><button id="friendspause">Ski with friends</button><button id="howpause">How to ski</button><button id="viewbtn"></button><button id="labelbtn"></button><button id="jacket">Change jacket</button><button id="unitbtn"></button><label class="opt">Volume <input id="vol" type="range" min="0" max="100" step="5"></label><label class="opt">Picture <select id="detail"><option value="auto">Automatic</option><option value="full">Full sharpness</option><option value="saver">Battery saver</option></select></label><button id="tohome">Pick another lift</button></section>
 <section id="done" class="panel" hidden><h2 id="donehead"></h2><dl id="stats"></dl><p id="doneruns"></p><button id="rideagain" class="main"></button><button id="keep">Keep skiing</button><button id="donemap">Trail map</button><button id="donehome">Pick another lift</button></section>
 <section id="map" hidden><div class="sheet"><canvas id="sheet" aria-label="Trail map of Alpine Meadows. Drag to move, scroll or pinch to zoom."></canvas><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div><aside><h2 id="pickname"></h2><p id="pickinfo"></p><div class="acts"><button id="skithis" class="main" disabled>Ski it</button><button id="mapback">Back</button></div><input id="find" type="search" placeholder="Find a run" aria-label="Find a run by name" autocomplete="off"><div id="runlist"></div></aside></section>
 
