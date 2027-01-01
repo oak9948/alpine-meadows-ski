@@ -133,7 +133,7 @@ The game starts with the resort's report for 31 December 2026.
 - **Speeds.** They follow published measurements of ski friction and air drag, for one skier of 82 kg with gear. Ski length, wax and clothing make no difference here.
 - **Dogs** run a little too fast. A real one reaches about 28 mph; here the big ones find up to a third more when you outrun them, so that they stay with you.
 - **Easy Return Road** is on the resort's list, but no map shows where it goes, so it is left out.
-- These lines are placed by eye from the painted trail map: Chute That Seldom Slides, CK Bench, Grouse Saddle, Big Bend Keyhole, Sherwood Creek, Nottingham's Notch and Kangaroo Ridge.
+- These lines are placed by eye from the painted trail map: Chute That Seldom Slides, CK Bench, Grouse Saddle, Big Bend Keyhole, Sherwood Creek, Nottingham's Notch, Kangaroo Ridge and the first 130 metres of Scott Ridge.
 
 If you ski here and something is in the wrong place, please open an issue.
 
