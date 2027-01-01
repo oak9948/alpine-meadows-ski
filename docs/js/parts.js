@@ -1,14 +1,15 @@
 // Small kit for built things: coloured pieces gathered into one mesh, lettering, and ropes.
-import { THREE, V, C, Y, U, std, raw } from './core.js';
+import { THREE, V, C, Y, U, std, raw, quality } from './core.js';
 const BOX = new THREE.BoxGeometry(1, 1, 1), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), n3 = new THREE.Matrix3(), t = new THREE.Vector3(), CYL = {};
 const cyl = (a, b, s) => CYL[a + ',' + b + ',' + s] ??= new THREE.CylinderGeometry(b, a, 1, s, 1);
 export class Parts {
-  constructor() { this.p = []; this.n = []; this.c = []; this.r = []; this.b = null; }
+  constructor() { this.p = []; this.n = []; this.c = []; this.r = []; this.s = []; this.b = null; } // s: how big the piece is that each triangle belongs to
   at(b) { this.b = b; return this; }                                   // everything after this is placed in frame b
   add(g, m, color, rough = .62, metal = 0) {
-    const G = g.index ? g.toNonIndexed() : g, P = G.attributes.position, N = G.attributes.normal, c = color.isColor ? color : C(color), M = this.b ? new THREE.Matrix4().multiplyMatrices(this.b, m) : m; n3.getNormalMatrix(M);
-    for (let i = 0; i < P.count; i++) { t.fromBufferAttribute(P, i).applyMatrix4(M); this.p.push(t.x, t.y, t.z); t.fromBufferAttribute(N, i).applyMatrix3(n3).normalize(); this.n.push(t.x, t.y, t.z); this.c.push(c.r, c.g, c.b); this.r.push(rough, metal); } return this;
+    const G = g.index ? g.toNonIndexed() : g, P = G.attributes.position, N = G.attributes.normal, c = color.isColor ? color : C(color), M = this.b ? new THREE.Matrix4().multiplyMatrices(this.b, m) : m, k = this.p.length; n3.getNormalMatrix(M);
+    for (let i = 0; i < P.count; i++) { t.fromBufferAttribute(P, i).applyMatrix4(M); this.p.push(t.x, t.y, t.z); t.fromBufferAttribute(N, i).applyMatrix3(n3).normalize(); this.n.push(t.x, t.y, t.z); this.c.push(c.r, c.g, c.b); this.r.push(rough, metal); } return this.sized(k);
   }
+  sized(k) { const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9], p = this.p; for (let i = k; i < p.length; i++) { const q = (i - k) % 3; if (p[i] < a[q]) a[q] = p[i]; if (p[i] > b[q]) b[q] = p[i]; } const s = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2; for (let i = k; i < p.length; i += 9) this.s.push(s); return this; }
   box(w, h, d, x, y, z, color, o = {}) { return this.add(BOX, m4.compose(V(x, y, z), q4.setFromEuler(e4.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')), V(w, h, d)).clone(), color, o.r, o.m); }
   rod(a, b, r, color, o = {}) { const d = V().subVectors(b, a), L = d.length() || .001; return this.add(cyl(r, o.r2 ?? r, o.s || 8), m4.compose(V().addVectors(a, b).multiplyScalar(.5), q4.setFromUnitVectors(Y, d.divideScalar(L)), V(1, L, 1)).clone(), color, o.r ?? .5, o.m); }
   pipe(pts, r, color, o) { for (let i = 1; i < pts.length; i++) this.rod(pts[i - 1], pts[i], r, color, o); return this; }
@@ -19,15 +20,30 @@ export class Parts {
     const P = [], N = [], cs = [], rs = [], quad = (a, b, c, d, k) => { const n = V().crossVectors(V().subVectors(b, a), V().subVectors(d, a)).normalize(); for (const v of [a, b, c, a, c, d]) { P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); cs.push(k[0]); rs.push(k[1] ?? .5, k[2] ?? 0); } }, at = (S, i) => { const [x, y] = S.pts[(i + S.pts.length) % S.pts.length]; return V(x * (S.s ?? 1), y * (S.sy ?? S.s ?? 1) + (S.dy || 0), S.z); };
     for (let j = 1; j < secs.length; j++) for (let i = 0; i < secs[0].pts.length; i++) quad(at(secs[j - 1], i), at(secs[j - 1], i + 1), at(secs[j], i + 1), at(secs[j], i), paint(i, j));
     if (!o.open) for (const [S, f] of [[secs[0], 0], [secs.at(-1), 1]]) for (let i = 1; i < S.pts.length - 1; i++) { const k = paint(-1, f), a = at(S, 0), b = at(S, i), c = at(S, i + 1), n = V(0, 0, f ? Math.sign(secs.at(-1).z - secs[0].z) : -Math.sign(secs.at(-1).z - secs[0].z)); for (const v of f ? [a, b, c] : [a, c, b]) { P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); cs.push(k[0]); rs.push(k[1] ?? .5, k[2] ?? 0); } }
-    const B = this.b || new THREE.Matrix4(); n3.getNormalMatrix(B); for (let i = 0; i < P.length / 3; i++) { t.fromArray(P, i * 3).applyMatrix4(B); this.p.push(t.x, t.y, t.z); t.fromArray(N, i * 3).applyMatrix3(n3).normalize(); this.n.push(t.x, t.y, t.z); const c = C(cs[i]); this.c.push(c.r, c.g, c.b); this.r.push(rs[i * 2], rs[i * 2 + 1]); } return this;
+    const B = this.b || new THREE.Matrix4(), k = this.p.length; n3.getNormalMatrix(B); for (let i = 0; i < P.length / 3; i++) { t.fromArray(P, i * 3).applyMatrix4(B); this.p.push(t.x, t.y, t.z); t.fromArray(N, i * 3).applyMatrix3(n3).normalize(); this.n.push(t.x, t.y, t.z); const c = C(cs[i]); this.c.push(c.r, c.g, c.b); this.r.push(rs[i * 2], rs[i * 2 + 1]); } return this.sized(k);
   }
   geometry() { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', this.p, 3], ['normal', this.n, 3], ['color', this.c, 3], ['rm', this.r, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); return g; }
-  /** One mesh per patch of ground, so what is behind you costs nothing. */
+  /** One mesh per patch of ground, so what is behind you costs nothing. The big pieces come first in each: from afar, those smaller than a pixel are left off the end. */
   split(scene, cell, o = {}) {
     const B = new Map(), n = this.p.length / 9; for (let i = 0; i < n; i++) { const k = Math.floor(this.p[i * 9] / cell) + ',' + Math.floor(this.p[i * 9 + 2] / cell); (B.get(k) || B.set(k, []).get(k)).push(i); }
-    for (const L of B.values()) { const g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 9], ['normal', this.n, 9], ['color', this.c, 9], ['rm', this.r, 6]]) { const f = new Float32Array(L.length * s); L.forEach((t, i) => { for (let q = 0; q < s; q++) f[i * s + q] = a[t * s + q]; }); g.setAttribute(k, new THREE.BufferAttribute(f, s / 3)); } g.computeBoundingSphere(); const m = new THREE.Mesh(g, paint()); m.castShadow = !o.flat; m.receiveShadow = true; m.matrixAutoUpdate = false; if (o.small) { m.onBeforeShadow = (r, q, c, sc) => { if (sc.right > 200) g.setDrawRange(0, 0); }; m.onAfterShadow = () => g.setDrawRange(0, Infinity); } scene.add(m); }
+    for (const L of B.values()) { L.sort((a, b) => this.s[b] - this.s[a]); const sizes = Float32Array.from(L, t => this.s[t]), g = new THREE.BufferGeometry(); for (const [k, a, s] of [['position', this.p, 9], ['normal', this.n, 9], ['color', this.c, 9], ['rm', this.r, 6]]) { const f = new Float32Array(L.length * s); L.forEach((t, i) => { for (let q = 0; q < s; q++) f[i * s + q] = a[t * s + q]; }); g.setAttribute(k, new THREE.BufferAttribute(f, s / 3)); } g.computeBoundingSphere(); const m = new THREE.Mesh(g, paint()); m.castShadow = !o.flat; m.receiveShadow = true; m.matrixAutoUpdate = false; const S = g.boundingSphere, half = cam => Math.max(0, S.center.distanceTo(cam.position) - S.radius) * cables.pix.value * .5, show = s => { let a = 0, b = sizes.length; while (a < b) { const q = a + b >> 1; sizes[q] >= s ? a = q + 1 : b = q; } g.setDrawRange(0, a * 3); };
+      m.onBeforeRender = (r, sc, cam) => show(half(cam)); m.onBeforeShadow = (r, q, cam, sc) => show(o.small && sc.right > 200 ? 1e9 : Math.max(half(cam), sc.right / quality.smap)); scene.add(m); }
   }
   mesh(scene, o = {}) { const m = new THREE.Mesh(this.geometry(), paint(o.double)); m.castShadow = m.receiveShadow = true; if (o.sphere) m.geometry.boundingSphere = o.sphere; scene.add(m); return m; }
+}
+/** Many copies of one thing. Each copy is drawn with the plainest shape that will do for the size it looks from p, and not at all once it is smaller than a pixel.
+ *  shapes, finest first: [geometry, material, good down to this many pixels across, reach of the widest shadow map it is left out of]; items: { x, z, r, m: matrix, c: colour, off } */
+export const lots = [];
+export class Lots {
+  constructor(scene, shapes, items, step = 8) {
+    this.items = items; this.step = step; this.at = V(1e9); this.sets = shapes.map(([g, mat, px, skip = 0]) => { const m = new THREE.InstancedMesh(g, mat, items.length); m.count = 0; m.visible = false; m.castShadow = skip < 1e9; m.receiveShadow = true; m.frustumCulled = false; if (skip) { m.onBeforeShadow = (r, o, c, sc) => { if (sc.right < skip) { m.userData.n = m.count; m.count = 0; } }; m.onAfterShadow = (r, o, c, sc) => { if (sc.right < skip) m.count = m.userData.n; }; } scene.add(m); return { m, px }; }); lots.push(this);
+  }
+  again() { this.at.set(1e9, 0, 0); }
+  focus(p) {
+    if (Math.hypot(p.x - this.at.x, p.z - this.at.z) < this.step) return; this.at.copy(p); for (const s of this.sets) s.m.count = 0;
+    for (const b of this.items) { if (b.off) continue; const w = 2 * b.r / (Math.hypot(b.x - p.x, b.z - p.z) + 1) / .0008; for (const { m, px } of this.sets) if (w > px) { m.setMatrixAt(m.count, b.m); if (b.c) m.setColorAt(m.count, b.c); m.count++; break; } }
+    for (const { m } of this.sets) { m.visible = m.count > 0; for (const [a, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (a && m.count) { a.clearUpdateRanges(); a.addUpdateRange(0, m.count * n); a.needsUpdate = true; } }
+  }
 }
 export const coat = { value: 1 }; // how much winter lies on roofs, cars and chairs: the report sets it
 const MAT = {};

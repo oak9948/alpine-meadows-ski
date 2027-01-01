@@ -25,17 +25,24 @@ const NOISE = `float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+3
 float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;mat2 m=mat2(.8,.6,-.6,.8);for(int i=0;i<6;i++){s+=a*n1(p);p=m*p*2.03+vec2(11.3,5.1);a*=.5;}return s;}`;
 export function makeSky() {
-  const u = { top: { value: C(0) }, hor: { value: C(0) }, cloud: { value: 0 }, uTime: U.uTime, uSun: U.uSun, uSunE: U.uSunE, uHaze: U.uHaze, plain: { value: 0 } };
+  const u = { top: { value: C(0) }, hor: { value: C(0) }, cloud: { value: 0 }, uCl: { value: null }, clAt: { value: 0 }, uTime: U.uTime, uSun: U.uSun, uSunE: U.uSunE, uHaze: U.uHaze, plain: { value: 0 } };
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: u,
     vertexShader: 'varying vec3 d;void main(){d=position;vec4 q=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.);gl_Position=q.xyww;}',
-    fragmentShader: `varying vec3 d;uniform vec3 top,hor,uSun,uSunE,uHaze;uniform float cloud,uTime,plain;${NOISE}
+    fragmentShader: `varying vec3 d;uniform vec3 top,hor,uSun,uSunE,uHaze;uniform float cloud,uTime,plain,clAt;uniform sampler2D uCl;
       void main(){vec3 v=normalize(d);float y=max(v.y,0.),s=max(dot(v,uSun),0.);vec3 c=mix(hor,top,1.-pow(1.-min(1.,y*1.05),3.2));c=mix(c,uHaze,smoothstep(.10,-.01,v.y)*.75);
         c+=uSunE*(pow(s,5.)*.055+pow(s,42.)*.16+pow(s,420.)*.5)*(1.-cloud*.75);
         if(plain<.5&&cloud<.95){float q=smoothstep(.999955,.999978,s);c+=uSunE*q*55.;c+=uSunE*pow(s,2600.)*4.;}
-        if(v.y>.012&&cloud>.01){vec2 p=v.xz/(v.y+.10)*1.15+uTime*.0018;float a=fb(p*vec2(1.,1.55)),b=fb(p*vec2(1.,1.55)+uSun.xz*.16),hi=fb(vec2(p.x*.9+p.y*.5,p.y*3.1-p.x)*.9+7.);
-          float k=smoothstep(.74-cloud*.46,1.02-cloud*.34,a),w=smoothstep(.52,.86,hi)*.32*(1.-cloud);vec3 lit=uSunE*(.42+clamp((a-b)*4.,-.32,.5))+top*.9+hor*.35;if(cloud>.95)lit=hor*(.80+.42*a);
+        vec3 q3=texture2D(uCl,(v.xz/(y+.10)*1.15+uTime*.0018-clAt)/24.+.5).rgb;if(v.y>.012&&cloud>.01){float a=q3.r,lift=(q3.g-.5)*.5,hi=q3.b;
+          float k=smoothstep(.74-cloud*.46,1.02-cloud*.34,a),w=smoothstep(.52,.86,hi)*.32*(1.-cloud);vec3 lit=uSunE*(.42+clamp(lift*4.,-.32,.5))+top*.9+hor*.35;if(cloud>.95)lit=hor*(.80+.42*a);
           c=mix(c,lit*.95,w*smoothstep(.03,.25,v.y));c=mix(c,lit,k*smoothstep(.012,.17,v.y)*(cloud>.95?.75:.9));}
-        gl_FragColor=vec4(c,1.);}` })); m.frustumCulled = false; m.renderOrder = 3; m.u = u; return m;
+        gl_FragColor=vec4(c,1.);}` })); m.frustumCulled = false; m.renderOrder = 3; m.u = u;
+  // The clouds only drift, so their shapes are painted once on a sheet and the sheet is moved: how thick they are, how the sun lights them, and the high wisps.
+  const n = 2048, rt = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }), s = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); rt.texture.anisotropy = 4; u.uCl.value = rt.texture;
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uSun: U.uSun, clAt: u.clAt }, vertexShader: 'varying vec2 w;void main(){w=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 w;uniform vec3 uSun;uniform float clAt;${NOISE}
+      void main(){vec2 p=(w-.5)*24.+clAt;float a=fb(p*vec2(1.,1.55)),b=fb(p*vec2(1.,1.55)+uSun.xz*.16);gl_FragColor=vec4(a,.5+(a-b)*2.,fb(vec2(p.x*.9+p.y*.5,p.y*3.1-p.x)*.9+7.),1.);}` })); q.frustumCulled = false; s.add(q);
+  m.bake = R => { const o = R.getRenderTarget(); u.clAt.value = U.uTime.value * .0018; R.setRenderTarget(rt); R.render(s, cam); R.setRenderTarget(o); };
+  /** Paint a new sheet when this one has nearly drifted out of reach, every quarter of an hour. */
+  m.drift = R => { if (U.uTime.value * .0018 - u.clAt.value > 1.5) m.bake(R); }; return m;
 }
 
 // ---------- where the sun reaches, worked out on the graphics card whenever the sky changes ----------

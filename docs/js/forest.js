@@ -3,7 +3,7 @@
 // They stand on the ground, not on the snow, so a deep winter buries their lower branches.
 import { THREE, V, C, clamp, rng, bytes, image, tex, U, raw } from './core.js';
 import { heightBase, inside, textures, groundAt, levelAt } from './terrain.js';
-const NEAR = 66, BAND = 5, CH = 192, KIND = 6, VIEWS = 8, TW = 256, TH = 512, WIDE = 1.3; // tile covers +-WIDE crown radii, and 1.06 heights
+const NEAR = 66, BAND = 5, CH = 384, COLS = 3456 / CH, KIND = 6, VIEWS = 8, TW = 256, TH = 512, WIDE = 1.3; // tile covers +-WIDE crown radii, and 1.06 heights
 export const trees = { count: 0 };
 export const eye = { value: V(0, -1e4, 0) };
 const CLEAR = 'uniform vec3 uMe;bool blocked(vec3 p){vec3 a=cameraPosition,d=uMe-a;float l=length(d);if(distance(p,a)<1.6)return true;if(l>12.)return false;float t=clamp(dot(p-a,d)/(l*l),0.,1.);return t<.93&&distance(p,a+d*t)<1.15&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.06711056,.00583715))))>.22;}';
@@ -15,7 +15,7 @@ export async function load(onByte) {
   const L = []; for (let i = 0; i < n0; i++) L.push([(x0[i] | x1[i] << 8) * .0625 - 1728, (z0[i] | z1[i] << 8) * .0725 - 2048, h[i] / 4, Math.min(r[i] / 16, h[i] / 4 * .3 + .7), k[i], 0]);
   const B = { x: [], z: [], h: [] }; for (let i = 0; i < m; i++) { const x = (a0[i] | a1[i] << 8) * .0625 - 1728, z = (b0[i] | b1[i] << 8) * .0725 - 2048, t = bh[i] / 50; if (fir[i]) L.push([x, z, t, .25 + t * .30, i % 3 === 2 ? 3 : i % 3, 1]); else { B.x.push(x); B.z.push(z); B.h.push(t); } } trees.brush = B; // the survey's little firs grow with the rest; its bushes are drawn by brush.js
   const MASTS = [[-946, 482, 11], [-747, 724, 8], [-755, 730, 6], [-726, 729, 10], [-733, 730, 5]]; for (let i = L.length; i--;) if (MASTS.some(m => Math.hypot(L[i][0] - m[0], L[i][1] - m[1]) < m[2])) L.splice(i, 1); // the laser took these for trees
-  for (const e of L) e.push(Math.floor((e[1] + 2048) / CH) * 18 + Math.floor((e[0] + 1728) / CH)); L.sort((a, c) => a[6] - c[6]); const n = trees.count = L.length, F = () => new Float32Array(n); trees.x = F(); trees.z = F(); trees.h = F(); trees.r = F(); trees.k = new Uint8Array(n); trees.small = new Uint8Array(n); trees.key = new Uint32Array(n); trees.yaw = F(); L.forEach((e, i) => { trees.x[i] = e[0]; trees.z[i] = e[1]; trees.h[i] = e[2]; trees.r[i] = e[3]; trees.k[i] = e[4]; trees.small[i] = e[5]; trees.key[i] = e[6]; trees.yaw[i] = rn(); });
+  for (const e of L) e.push(Math.floor((e[1] + 2048) / 192) * 18 + Math.floor((e[0] + 1728) / 192)); L.sort((a, c) => a[6] - c[6]); for (const e of L) { e.push(rn()); e[6] = Math.floor((e[1] + 2048) / CH) * COLS + Math.floor((e[0] + 1728) / CH); } L.sort((a, c) => a[6] - c[6]); /* the first order gives every tree the twist it has always had, the second puts neighbours together for drawing */ const n = trees.count = L.length, F = () => new Float32Array(n); trees.x = F(); trees.z = F(); trees.h = F(); trees.r = F(); trees.k = new Uint8Array(n); trees.small = new Uint8Array(n); trees.key = new Uint32Array(n); trees.yaw = F(); L.forEach((e, i) => { trees.x[i] = e[0]; trees.z[i] = e[1]; trees.h[i] = e[2]; trees.r[i] = e[3]; trees.k[i] = e[4]; trees.small[i] = e[5]; trees.key[i] = e[6]; trees.yaw[i] = e[7]; });
   uf.uB.value = tex(im, { srgb: true, repeat: false, aniso: 4 }); uf.uS.value = tex(sn, { repeat: false, aniso: 4 }); uf.uBark.value = tex(bk, { srgb: true });
 }
 
@@ -92,7 +92,7 @@ export function plant(R, scene) {
   const chunk = (at, dim, cx, cz, lo, hi, half) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', q.attributes.position); g.setIndex(q.index); g.setAttribute('at', new THREE.InstancedBufferAttribute(at, 3)); g.setAttribute('dim', new THREE.InstancedBufferAttribute(dim, 3)); g.instanceCount = at.length / 3; g.boundingSphere = new THREE.Sphere(V(cx, (lo + hi) / 2, cz), Math.hypot(half * 1.48, (hi - lo) / 2)); const m = new THREE.Mesh(g, far); m.matrixAutoUpdate = false; m.renderOrder = 1; scene.add(m); return m; };
   outskirts(chunk);
   for (let i = 0; i < n;) { let j = i; const key = trees.key[i]; let lo = 1e9, hi = -1e9; while (j < n && trees.key[j] === key) { lo = Math.min(lo, trees.y[j]); hi = Math.max(hi, trees.y[j] + trees.h[j]); j++; }
-    const m = chunk(at.subarray(i * 3, j * 3), dim.subarray(i * 3, j * 3), (key % 18 + .5) * CH - 1728, (Math.floor(key / 18) + .5) * CH - 2048, lo, hi, CH / 2); m.customDepthMaterial = farD; m.castShadow = m.receiveShadow = true; skipTight(m); i = j; }
+    const m = chunk(at.subarray(i * 3, j * 3), dim.subarray(i * 3, j * 3), (key % COLS + .5) * CH - 1728, (Math.floor(key / COLS) + .5) * CH - 2048, lo, hi, CH / 2); m.customDepthMaterial = farD; m.castShadow = m.receiveShadow = true; skipTight(m); i = j; }
   // ---- near: the real thing ----
   const near = [], MID = 27, lite = Array.from({ length: KIND }, (_, k) => build(k, 31 + k * 7, 1)); kinds.concat(alt, lite).forEach((g0, i) => {
     const g = new THREE.InstancedBufferGeometry(); for (const a of ['position', 'normal', 'uv', 'k', 'yo']) g.setAttribute(a, g0.attributes[a]); g.setIndex(g0.index); const A = new THREE.InstancedBufferAttribute(new Float32Array(460 * 3), 3), D = new THREE.InstancedBufferAttribute(new Float32Array(460 * 3), 3); A.setUsage(THREE.DynamicDrawUsage); D.setUsage(THREE.DynamicDrawUsage); g.setAttribute('at', A); g.setAttribute('dim', D); g.instanceCount = 0;
@@ -131,7 +131,7 @@ export function limb(path) {
   return trees.line = out;
 }
 function outskirts(chunk) { // from the winter satellite picture: ten metres to a pixel, trees where it is dark
-  const im = textures.mid.image, c = document.createElement('canvas'), R0 = 3900, S = 780, r = rng(9); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 1024 - S / 2, 1024 + 25.6 - S / 2, S, S, 0, 0, S, S); const d = g.getImageData(0, 0, S, S).data, step = 12.5, CS = 390;
+  const im = textures.mid.image, c = document.createElement('canvas'), R0 = 3900, S = 780, r = rng(9); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 1024 - S / 2, 1024 + 25.6 - S / 2, S, S, 0, 0, S, S); const d = g.getImageData(0, 0, S, S).data, step = 12.5, CS = 780;
   for (let cz = -R0 + 256; cz < R0 + 256; cz += CS) for (let cx = -R0; cx < R0; cx += CS) { const A = [], D = []; let lo = 1e9, hi = -1e9;
     for (let z = cz; z < cz + CS; z += step) for (let x = cx; x < cx + CS; x += step) { const X = x + r() * step, Z = z + r() * step; if (inside(X, Z, 3)) { r(); r(); continue; } const k = ((Math.min(S - 1, (Z - 256 + R0) / 10 | 0)) * S + Math.min(S - 1, (X + R0) / 10 | 0)) * 4, v = d[k + 1], blue = d[k + 2] > d[k] * 1.6; const p = blue ? 0 : clamp((205 - v) / 120); if (r() > p * .92) continue; const y = heightBase(X, Z) - .3, high = clamp((y - 2300) / 250), h = (11 + r() * 17) * (1 - high * .5); A.push(X, y, Z); D.push(h, h * (.15 + r() * .07), (r() < .7 ? 0 : r() < .5 ? 1 : 3) + r() * .999); lo = Math.min(lo, y); hi = Math.max(hi, y + h); }
     if (A.length) { chunk(new Float32Array(A), new Float32Array(D), cx + CS / 2, cz + CS / 2, lo, hi, CS / 2); trees.extra = (trees.extra || 0) + A.length / 3; } }

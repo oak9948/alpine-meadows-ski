@@ -29,6 +29,8 @@ A card with the basics opens the first time you go skiing. **How to ski** on the
 
 A gamepad works too.
 
+**Picture**, in the pause menu, is on Automatic. That draws about as many dots as you can tell apart while moving, at most 60 pictures a second, and fewer dots if your laptop cannot keep up. Full sharpness draws every dot your screen has. Battery saver halves the pictures and the dots. Paused, or with the trail map open, the game draws nothing until you touch something.
+
 - **Speed:** air resistance and friction under your skis hold you back, and every turn costs speed. On a 15-degree groomer you settle at about 43 mph in a tuck, 37 standing and 26 in steady turns. Knee-deep powder on the same slope holds you to about half that. Wet snow is slower than dry, and ice is quicker.
 - **Powder:** go slowly and you sink to the knee; pick up speed and your skis float.
 - **Tree wells:** the snow is hollow round the trunks. Drift in slowly and you are stuck until you climb out.
@@ -121,6 +123,7 @@ await t.wristTest()      // no wrist bends further than a real one
 t.solidTest()            // trees, towers, boulders, signs, buildings
 t.people('Weasel Run')   // nobody may vanish while you can see them
 t.speed('Weasel Run')    // milliseconds per frame
+t.paceTest()             // how many pictures a second on each screen, from 60 to 240 Hz displays
 r = await import('./test-reports.js')
 r.check()                // thirteen ways of writing a snow report
 ```

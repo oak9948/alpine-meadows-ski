@@ -51,6 +51,7 @@ export const CASC = [10, 52, 235]; // half widths of the three sun-shadow maps, 
 export const U = {
   uSun: { value: V(0, 1, 0) }, uSunE: { value: C(0xffffff) }, uSkyE: { value: C(0xffffff) }, uGndE: { value: C(0xffffff) }, uHaze: { value: C(0xffffff) }, uHazeSun: { value: C(0xffffff) },
   uHz: { value: new THREE.Vector4(1e-5, 900, 0, 1980) }, uTime: { value: 0 }, uBake: { value: null }, uFocus: { value: V() }, uWind: { value: 1 },
+  uS0: { value: null }, uS1: { value: null }, uS2: { value: null }, // the sun's three shadow maps, which the graphics chip compares and smooths by itself
 };
 // uBake covers the ski area: r = sun not hidden by a mountain, g = sun not hidden by trees.
 export const LIGHT = `
@@ -69,18 +70,17 @@ SH.fog_fragment = '#ifdef USE_FOG\ngl_FragColor.rgb=haze(gl_FragColor.rgb,vWP);\
 // Soft shadow lookup, tightest map first, fading into the baked light where the maps end.
 export const SHADOW = `
 #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>2
-float tap(sampler2D m,vec2 u,float z){return step(z,unpackRGBAToDepth(texture2D(m,u)));}
-float bil(sampler2D m,vec2 u,float z,float n){vec2 t=u*n-.5,f=fract(t);t=(floor(t)+.5)/n;float e=1./n;return mix(mix(tap(m,t,z),tap(m,t+vec2(e,0),z),f.x),mix(tap(m,t+vec2(0,e),z),tap(m,t+e,z),f.x),f.y);}
-float pcf(sampler2D m,vec3 c,float n,float r){float e=r/n;return(bil(m,c.xy,c.z,n)*2.+bil(m,c.xy+vec2(e,.4*e),c.z,n)+bil(m,c.xy+vec2(-.4*e,e),c.z,n)+bil(m,c.xy+vec2(-e,-.4*e),c.z,n)+bil(m,c.xy+vec2(.4*e,-e),c.z,n))/6.;}
+uniform highp sampler2DShadow uS0,uS1,uS2;
+float pcf(highp sampler2DShadow m,vec3 c,float n,float r){float e=r/n;return(texture(m,c)*2.+texture(m,c+vec3(e,.4*e,0.))+texture(m,c+vec3(-.4*e,e,0.))+texture(m,c+vec3(-e,-.4*e,0.))+texture(m,c+vec3(.4*e,-e,0.)))/6.;}
 float room(vec3 c){vec2 q=abs(c.xy-.5);return c.z>1.||c.z<0.?1.:max(q.x,q.y)*2.;}
-float pcf3(sampler2D m,vec3 c,float n){float e=1./n;return(bil(m,c.xy,c.z,n)*2.+bil(m,c.xy+vec2(.9*e,.5*e),c.z,n)+bil(m,c.xy-vec2(.9*e,.5*e),c.z,n))/4.;}
+float pcf3(highp sampler2DShadow m,vec3 c,float n){float e=1./n;return(texture(m,c)*2.+texture(m,c+vec3(.9*e,.5*e,0.))+texture(m,c-vec3(.9*e,.5*e,0.)))/4.;}
 // One map is read for each point, two where they meet; round the skier the finest map adds the skier's own shadow to the trees'.
 float sunShade(vec3 wp){vec4 b=baked(wp.xz);if(b.r<=.002)return 0.;vec3 c0=vDirectionalShadowCoord[0].xyz,c1=vDirectionalShadowCoord[1].xyz,c2=vDirectionalShadowCoord[2].xyz;float r0=room(c0),r1=room(c1),r2=room(c2),s;
  float k1=smoothstep(.84,.97,r1),k2=smoothstep(.86,.98,r2);
- if(k1<=0.)s=pcf(directionalShadowMap[1],c1-vec3(0,0,.00016),SMAP,1.15);else{float f=k2<1.?mix(pcf3(directionalShadowMap[2],c2-vec3(0,0,.00045),SMAP2),b.g,k2):b.g;s=k1<1.?mix(pcf(directionalShadowMap[1],c1-vec3(0,0,.00016),SMAP,1.15),f,k1):f;}
- if(r0<.96)s=min(s,mix(pcf(directionalShadowMap[0],c0-vec3(0,0,.00008),SMAP,1.3),1.,smoothstep(.8,.96,r0)));return s*b.r;}
+ if(k1<=0.)s=pcf(uS1,c1-vec3(0,0,.00016),SMAP,1.15);else{float f=k2<1.?mix(pcf3(uS2,c2-vec3(0,0,.00045),SMAP2),b.g,k2):b.g;s=k1<1.?mix(pcf(uS1,c1-vec3(0,0,.00016),SMAP,1.15),f,k1):f;}
+ if(r0<.96)s=min(s,mix(pcf(uS0,c0-vec3(0,0,.00008),SMAP,1.3),1.,smoothstep(.8,.96,r0)));return s*b.r;}
 // Half the work, for needles and leaves, where nobody can see how soft the edge is.
-float leafShade(vec3 wp){vec4 b=baked(wp.xz);if(b.r<=.002)return 0.;vec3 c1=vDirectionalShadowCoord[1].xyz,c2=vDirectionalShadowCoord[2].xyz;return b.r*(room(c1)<.95?pcf3(directionalShadowMap[1],c1-vec3(0,0,.00016),SMAP):room(c2)<.96?bil(directionalShadowMap[2],c2.xy,c2.z-.00045,SMAP2):b.g);}
+float leafShade(vec3 wp){vec4 b=baked(wp.xz);if(b.r<=.002)return 0.;vec3 c1=vDirectionalShadowCoord[1].xyz,c2=vDirectionalShadowCoord[2].xyz;return b.r*(room(c1)<.95?pcf3(uS1,c1-vec3(0,0,.00016),SMAP):room(c2)<.96?texture(uS2,c2-vec3(0,0,.00045)):b.g);}
 #else
 float sunShade(vec3 wp){vec4 b=baked(wp.xz);return b.r*b.g;}
 float leafShade(vec3 wp){return sunShade(wp);}
@@ -109,7 +109,8 @@ export function raw(o) {
   return m;
 }
 export class Sun {
-  constructor(scene) { this.l = CASC.map((h, i) => { const l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; const n = i === 2 ? quality.smap2 : quality.smap; l.shadow.mapSize.set(n, n); Object.assign(l.shadow.camera, { left: -h, right: h, top: h, bottom: -h, near: 1, far: REACH[i] * 1.75 }); l.shadow.bias = 0; l.shadow.normalBias = [.012, .05, .18][i]; scene.add(l, l.target); return l; }); }
+  constructor(scene) { this.l = CASC.map((h, i) => { const l = new THREE.DirectionalLight(0xffffff, 1); l.castShadow = true; const n = i === 2 ? quality.smap2 : quality.smap; l.shadow.mapSize.set(n, n); Object.assign(l.shadow.camera, { left: -h, right: h, top: h, bottom: -h, near: 1, far: REACH[i] * 1.75 }); l.shadow.bias = 0; l.shadow.normalBias = [.012, .05, .18][i]; l.shadow.camera.updateProjectionMatrix();
+    const d = new THREE.DepthTexture(n, n, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; l.shadow.map = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d }); U['uS' + i].value = d; /* only the depth is read, so the colour is kept as small as it can be */ scene.add(l, l.target); return l; }); }
   set(dir, col, e) { this.dir = dir; this.last = null; for (const l of this.l) { l.color.copy(col); l.intensity = e * Math.PI; } }
   /** Each map sits a little ahead of the skier and moves in whole texels, so edges do not crawl. The wide ones are redrawn less often: nothing in them moves fast enough to show. */
   aim(c, fwd) {

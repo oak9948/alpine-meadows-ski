@@ -74,6 +74,11 @@ export function screenTest() {
   if (g.useReport) { $('feed').click(); see('report', ['repclose', 'reptext', 'repgo', 'sensors2', 'r_new24', 'r_surface']); $('repclose').click(); } g.openBoard(chair('Summit Six')); see('board', ['free', 'boardmap', 'boardback']); $('free').click(); see('ski', ['pausebtn', 'sound', 'mini']); $('pausebtn').click(); see('pause', ['resume', 'restart', 'pausemap', 'howpause', 'viewbtn', 'labelbtn', 'jacket', 'unitbtn', 'vol', 'detail', 'tohome']);
   $('pausemap').click(); see('map', ['skithis', 'mapback', 'find', 'zin', 'zout']); $('mapback').click(); g.boardLift(chair('Treeline Cirque')); see('ride', ['offmid', 'offtop', 'skip']); g.show('done'); see('done', ['keep', 'donemap', 'donehome']); g.show('home'); return { size: innerWidth + 'x' + innerHeight, bad };
 }
+/** How many pictures a second each screen draws, on displays from 60 to 240 Hz, with a made-up clock. */
+export function paceTest() {
+  const g = window.game, b = g.beat, was = { ...b }, st = g.state, det = g.detail, hold = g.hold, out = {}; g.hold = true;
+  try { for (const hz of [60, 75, 90, 120, 144, 165, 240]) { const o = out[hz + ' Hz'] = {}; for (const [name, s, d] of [['ski', 'ski', 'auto'], ['saver', 'ski', 'saver'], ['home', 'home', 'auto'], ['pause', 'pause', 'auto'], ['map', 'map', 'auto']]) { g.state = s; g.detail = d; b.awake = 0; b.at = 0; b.gaps = []; let now = 1000, last = 0, n = 0; for (let i = 0; i < hz * 4; i++) { now += 1000 / hz + (i % 3 - 1) * .2; if (g.due(now, last)) { last = now; if (i >= hz * 2) n++; } } o[name] = n / 2; } } } finally { Object.assign(b, was); g.state = st; g.detail = det; g.hold = hold; } return { focused: document.hasFocus(), ...out };
+}
 /** The how-to-ski card: it opens once by itself on every way out to the snow, fits this window, shows the keys you press, and hands you back where you were. */
 export function lessonTest() {
   const g = window.game, $ = id => document.getElementById(id), bad = [], was = g.taught, key = (c, d = 1) => document.activeElement.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c, key: c, bubbles: true, cancelable: true })), open = () => !$('howto').hidden, want = (ok, what) => { if (!ok) bad.push(what); }, home = () => { g.show('home'); g.goHome(g.lifts.find(l => l.name === 'Summit Six')); document.activeElement.blur(); }; g.testing = true;
