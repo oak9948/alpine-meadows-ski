@@ -37,7 +37,7 @@ A gamepad works too.
 - **Rocks:** low rock slows and shakes you, and you may ride it out if you stay straight. Cliffs, boulders, trees and towers stop you.
 - **Ropes and bamboo:** they are thin. Ski through one and it slows you and falls over. Signs on real posts stop you.
 - **Crashes:** a slip stops within a few metres. A hard one takes your skis and poles, and you get them back once you are up.
-- **Groomed runs:** the corduroy is fresh at first chair and worn by the afternoon. Each pass of the snowcat is five metres wide, with a seam between passes and a low ridge along the edge.
+- **Groomed runs:** the corduroy is fresh at first chair and worn by the afternoon. Each pass of the snowcat is five metres wide, with a seam between passes and a low ridge along the edge. Your legs soak up most of that ridge: ride over it and you hop a foot or so.
 - **Cornices and wind lips:** they are real ground. Ski up to the edge, drop off and land below. Every run has a way through without one.
 - **Parks:** jumps, boxes and rails at Tiegel Terrain Park and the Shreadows. Spins and air time are counted.
 
