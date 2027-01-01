@@ -5,6 +5,8 @@ import os,sys,json,gzip; WORK=os.path.join(os.environ.get('WORK','.'),''); S=WOR
 import numpy as np,pack as K; from scipy import ndimage as nd; from PIL import Image,ImageDraw
 OUT=sys.argv[1]; X0,Z0,C=-1728,-2048,1.5; M,N=3072,2304; PASS=5.0; T=np.load(S+'bake/terrain.npz'); J=json.load(open(OUT+'/mountain.json')); R={r['name']:r for r in J['runs']}; G=nd.gaussian_filter
 NOW_AND_THEN=['Robin Hood',"Scotty's Beam",'Winter Road',"Ray's Rut",'Wolverine Bowl','D-8']    # the satellites or the daily reports show a cat there only on some nights
+USUAL=['Wolverine Bowl']                                  # of those, the ones somebody who skis there says are normally groomed
+WOLVERINE=[[-926.0,426.0],[-928.7,414.5],[-927.4,404.3],[-924.0,393.4],[-919.6,382.6],[-914.5,371.9],[-908.9,361.4],[-903.3,350.7],[-898.9,339.7],[-897.0,328.1],[-897.5,316.2],[-899.9,304.5],[-903.4,292.9],[-906.7,281.4],[-909.3,270.0],[-912.3,259.2],[-917.8,249.4],[-925.1,240.2],[-932.7,231.8],[-941.3,225.7],[-951.3,222.0],[-961.1,217.2],[-969.8,209.6],[-977.4,200.3],[-983.8,190.2],[-989.0,179.3],[-993.6,168.3],[-998.6,157.4],[-1003.7,146.8],[-1006.5,136.7],[-1005.3,128.7],[-1001.0,123.0]]    # the cat track along the ridge from the top of Summit Six: the gentlest line that keeps off rock and trees and ten metres back from the drop
 PASSES={'Sherwood Run':10,'Alpine Bowl':8,'Wolverine Bowl':5,'D-8':3,'Mountain View':7,'Scott Ridge':6}          # measured; the rest keep the width they had, rounded
 # ---- lines moved onto the strip the satellites see, where both sides of it are open ----
 q=np.load(S+'snow/groom2.npz')['z'].astype('f4'); ok=np.isfinite(q); zz=np.where(ok,q,0); w=ok.astype('f4'); at=lambda a,x,y:nd.map_coordinates(a,[(y+2120)/10-.5,(x+1800)/10-.5],order=1,mode='nearest')
@@ -14,10 +16,10 @@ def centre(P):
 if not J.get('strips'):
     for n in('Sherwood Run','Mountain View'): R[n]['pts'],o=centre(R[n]['pts']); print(n,'moved over by',o.min().round(1),'to',o.max().round(1),'m')
 for r in J['runs']:
-    if r['name'] in NOW_AND_THEN: r['g']=0; r['go']=1; r['gw']=PASSES.get(r['name'],round(2*r['w']/PASS))*PASS/2
+    if r['name'] in NOW_AND_THEN: r['g']=0; r['go']=1; r['gw']=PASSES.get(r['name'],round(2*r['w']/PASS))*PASS/2; r.update({'usual':1} if r['name'] in USUAL else {})
     elif r['g']: n=PASSES.get(r['name'],max(2,round(2*r['w']/PASS))); r['w']=n*PASS/2
 ab=R['Alpine Bowl']; ab['reach']=90; near=lambda L,x,z,d:min(np.hypot(p[0]-x,p[1]-z) for p in L)<d; ab['more']=[L for L in ab['more'] if not near(L,-772,575,14) or near(L,-900,440,60)]      # no cat goes down under the Alpine Bowl chair
-J['strips']=dict(pass_=PASS,roads=[[[-931,425],[-934,455],[-933,500],[-927,545],[-922,580]]],bowl=[[-905,392],[-880,372],[-848,385],[-806,418],[-764,470],[-742,512],[-770,536],[-786,556],[-793,574],[-812,577],[-838,566],[-862,545],[-884,510],[-900,470],[-908,430]])
+J['strips']=dict(pass_=PASS,roads=[[[-931,425],[-934,455],[-933,500],[-927,545],[-922,580]],WOLVERINE],bowl=[[-905,392],[-880,372],[-848,385],[-806,418],[-764,470],[-742,512],[-770,536],[-786,556],[-793,574],[-812,577],[-838,566],[-862,545],[-884,510],[-900,470],[-908,430]])
 # ---- distance to the edge ----
 d=np.full((M,N),-99,'f4'); xs=X0+(np.arange(N)+.5)*C; zs=Z0+(np.arange(M)+.5)*C
 def line(P,hw):

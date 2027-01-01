@@ -4,7 +4,7 @@
 import { THREE, V, C, clamp, lerp, smooth, rng, bytes, grids, image, tex, dataTex, U, raw } from './core.js';
 import * as Lips from './lips.js';
 export const CELL = 1.5, NX = 2304, NZ = 3072, X0 = -1728, Z0 = -2048, HX = 1728, HZ = 2304, CZ = 256;
-export let data, cond = null; let h, h0, lo, hi, needL, groom, bump, bump0, rock, pave, sky, near, nearRun, mogT, nzT, mid, far, scenes, state, air;
+export let data, cond = null; let h, h0, lo, hi, needL, groom, bump, bump0, rock, pave, sky, near, nearRun, road, mogT, nzT, mid, far, scenes, state, air;
 const LV = [0, .18, .28, .40, .55, .75, 1.0, 1.3, 1.7, 2.2, 2.9, 3.8, 5, 7, 9]; // metres of snow it takes to bury a spot, in the steps the map is stored in
 export const SW = 576, SH = 768, SC = 6; // the grid that holds the state of the snow, six metres to a cell
 const T = {}; // textures
@@ -69,7 +69,7 @@ function weather(c) {
   const night = data.runs.map(r => (r.g || r.go) && c.groomed.has(r.name) ? 255 : 0); for (let j = 0, k = 0; j < SH; j++) for (let i = 0; i < SW; i++, k++) {
     const l = k - (i ? 1 : 0), r = k + (i < SW - 1 ? 1 : 0), u = k - (j ? SW : 0), d = k + (j < SH - 1 ? SW : 0), nx = (z[l] - z[r]) / (2 * SC), nz = (z[u] - z[d]) / (2 * SC), q = 1 / Math.sqrt(1 + nx * nx + nz * nz), sun = clamp((nx * .25 + nz * .82 + .50) * q * 1.05), ft = z[k] * 3.28084, w = B[k] * ws, g = groom[Math.min(NZ - 1, (j * st + 2) | 0) * NX + Math.min(NX - 1, (i * st + 2) | 0)] / 255, steep = Math.hypot(nx, nz); let run = -1; for (let b = 0; b < 4 && run < 0; b++) for (let a2 = 0; a2 < 4; a2++) { const t = nearRun[(j * st + b | 0) * NX + (i * st + a2 | 0)]; if (t >= 0 && (data.runs[t].g || data.runs[t].go)) { run = t; break; } }
     const loose = c.freshAt(ft) * clamp(1 + 1.15 * w, .10, 2.1) * (1 - .55 * smooth(.95, 1.5, steep)), wet = clamp(c.wetAt(ft) * (.55 + .75 * sun)), ice = clamp((c.ice * (c.surface === 'spring' ? 1.25 - sun : .75 + .5 * sun) + Math.max(0, -w) * .30) * (1 - smooth(.04, .18, loose)));
-    const o = k * 4; state[o] = clamp(loose / 1.2) * 255; state[o + 1] = ice * 255; state[o + 2] = wet * 255; state[o + 3] = run >= 0 ? night[run] : g > .5 ? 255 : 0; const sx = Math.min(sky.w - 1, (i + .5) / SW * sky.w | 0), sy = Math.min(sky.h - 1, (j + .5) / SH * sky.h | 0); air[k * 2] = sky.a[sy * sky.w + sx]; air[k * 2 + 1] = clamp(-w * 1.5 + .12 * ws) * 255; }
+    const o = k * 4; state[o] = clamp(loose / 1.2) * 255; state[o + 1] = ice * 255; state[o + 2] = wet * 255; state[o + 3] = road[Math.min(NZ - 1, (j * st + 2) | 0) * NX + Math.min(NX - 1, (i * st + 2) | 0)] ? 255 : run >= 0 ? night[run] : g > .5 ? 255 : 0; const sx = Math.min(sky.w - 1, (i + .5) / SW * sky.w | 0), sy = Math.min(sky.h - 1, (j + .5) / SH * sky.h | 0); air[k * 2] = sky.a[sy * sky.w + sx]; air[k * 2 + 1] = clamp(-w * 1.5 + .12 * ws) * 255; }
   T.state.needsUpdate = T.air.needsUpdate = true;
 }
 const cellAt = (a, n, o, x, z) => { const u = clamp((x - X0) / SC - .5, 0, SW - 1.001), v = clamp((z - Z0) / SC - .5, 0, SH - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = (j * SW + i) * n + o, d = SW * n; return ((a[k] * (1 - f) + a[k + n] * f) * (1 - g) + (a[k + d] * (1 - f) + a[k + d + n] * f) * g) / 255; };
@@ -105,7 +105,7 @@ export const noiseAt = (x, z) => tile(nzT, 256, x / NT, z / NT) / 255;
 
 // ---------- runs ----------
 function stampRuns() { // which run each cell belongs to, and how far across the cat's passes it lies
-  near = new Float32Array(NX * NZ).fill(999); nearRun = new Int16Array(NX * NZ).fill(-1); const best = new Float32Array(NX * NZ).fill(1e9);
+  near = new Float32Array(NX * NZ).fill(999); nearRun = new Int16Array(NX * NZ).fill(-1); road = new Uint8Array(NX * NZ); const best = new Float32Array(NX * NZ).fill(1e9);
   data.runs.forEach((r, ri) => {
     r.id = ri; r.lines = [r.pts, ...r.more]; r.len = measure(r.pts); r.length = r.len.at(-1); r.half = r.w;
     const cw = r.g ? r.w : r.go ? r.gw : 0, odd = Math.round(2 * cw / PASS) & 1 ? PASS / 2 : 0; /* seams fall on the edges of the strip */ r.lines.forEach((P, li) => { const W = r.g ? Math.max(20, r.w + 6, li ? 0 : r.reach || 0) : Math.max(r.w, li ? 0 : cw) + 3; for (let s = 1; s < P.length; s++) {
@@ -116,7 +116,7 @@ function stampRuns() { // which run each cell belongs to, and how far across the
       }
     } });
   });
-  for (const P of data.strips?.roads || []) for (let s = 1; s < P.length; s++) { const [ax, az] = P[s - 1], [bx, bz] = P[s], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz; for (let j = gj(Math.min(az, bz) - 8); j <= gj(Math.max(az, bz) + 8); j++) for (let i = gi(Math.min(ax, bx) - 8); i <= gi(Math.max(ax, bx) + 8); i++) { const x = X0 + (i + .5) * CELL, z = Z0 + (j + .5) * CELL, t = clamp(((x - ax) * dx + (z - az) * dz) / L2), d = Math.hypot(x - ax - dx * t, z - az - dz * t), k = j * NX + i; if (d < 8 && d / 5 < best[k]) { best[k] = d / 5; near[k] = Math.sign((x - ax) * dz - (z - az) * dx || 1) * d; } } } // roads the cats keep open that are nobody's run
+  for (const P of data.strips?.roads || []) for (let s = 1; s < P.length; s++) { const [ax, az] = P[s - 1], [bx, bz] = P[s], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz; for (let j = gj(Math.min(az, bz) - 8); j <= gj(Math.max(az, bz) + 8); j++) for (let i = gi(Math.min(ax, bx) - 8); i <= gi(Math.max(ax, bx) + 8); i++) { const x = X0 + (i + .5) * CELL, z = Z0 + (j + .5) * CELL, t = clamp(((x - ax) * dx + (z - az) * dz) / L2), d = Math.hypot(x - ax - dx * t, z - az - dz * t), k = j * NX + i; if (d < 6) road[k] = 1; if (d < 8 && d / 5 < best[k]) { best[k] = d / 5; near[k] = Math.sign((x - ax) * dz - (z - az) * dx || 1) * d; } } } // roads the cats keep open that are nobody's run
 }
 export const measure = P => { const l = [0]; for (let i = 1; i < P.length; i++) l.push(l[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); return l; };
 export function pointOn(r, s, P = r.pts, L = r.len) { const n = L.length - 1; s = clamp(s, 0, L[n]); let a = 0, b = n; while (b - a > 1) { const m = a + b >> 1; L[m] <= s ? a = m : b = m; } const A = P[a], B = P[b], l = L[b] - L[a] || 1, f = (s - L[a]) / l; return { x: A[0] + (B[0] - A[0]) * f, z: A[1] + (B[1] - A[1]) * f, dx: (B[0] - A[0]) / l, dz: (B[1] - A[1]) / l }; }
