@@ -63,6 +63,10 @@ There is no game server. Free public networks introduce your browsers to each ot
 
 Many school, work and guest networks block direct connections. Then your positions go by way of public message boards (MQTT brokers) instead, encrypted with your code, and you see each other up to half a second late. If two of you cannot reach each other but a third can reach both, the third one's game passes things on.
 
+## Powder skis
+
+**Skis** on the home screen or in the pause menu switches between the all-mountain pair and powder skis: 141 mm wide at the nose, 116 under the boot and 131 at the tail, 185 cm long. Those are the measurements of a real freeride ski; the graphic is the game's own. They ride higher and faster in deep snow. On hard snow they are slower from edge to edge, turn wider and hold a little less. Friends see which pair you are on.
+
 ## Bringing a dog
 
 Press **Pick a dog** on the home screen or in the pause menu. Four are ski patrol dogs in their vests: golden retriever, black Labrador, border collie and German shepherd. Five are pets: husky, corgi, Bernese mountain dog, dachshund, and Rooster, a black and white dog made after a real one.
@@ -170,6 +174,7 @@ t.lessonTest()           // the how-to-ski card: opens once by itself, fits, and
 t.speedTest()            // the speed you settle at on groomed snow, packed snow and powder, by slope
 t.liftTest()             // a chair round every lift: nothing in its way, and the same people from bottom to top
 await t.lineTest()       // typical waits on every kind of day, and standing in line at every lift
+await t.skiTest()        // powder skis float more, and turn wider on hard snow
 await t.postTest()       // every post of every station reaches the ground
 await t.lipTest()        // cornices: size and side for four kinds of weather, clear of runs and chairs, every tall one can be dropped, drawn as it is hit
 t.rockTest()             // skis over rock at speed: it must always be felt
