@@ -48,7 +48,9 @@ Press **Ski with friends**, put in your name and start a group. You get a six-ch
 - Your pause stops you, not them.
 - If you reload the page, press Join again and you are back.
 
-There is no game server. Free public networks introduce your browsers to each other, and what they pass on is encrypted with your code. After that the browsers talk directly, which means people in a group can see each other's internet address, so share the code only with people you know. Some school and work networks block direct connections. If two of you cannot reach each other but a third can reach both, the third one's game passes things on.
+There is no game server. Free public networks introduce your browsers to each other, and what they pass on is encrypted with your code. After that the browsers talk directly, which means people in a group can see each other's internet address, so share the code only with people you know.
+
+Many school, work and guest networks block direct connections. Then your positions go by way of public message boards (MQTT brokers) instead, encrypted with your code, and you see each other up to half a second late. If two of you cannot reach each other but a third can reach both, the third one's game passes things on.
 
 ## Feeding it a snow report
 
@@ -134,6 +136,7 @@ t.wellTest()             // into a tree well and out again
 await t.parkTest()       // every jump, box and rail
 await t.wristTest()      // no wrist bends or turns further, or faster, than a real one
 await t.friendsTest()    // four in a group and a fifth refused, late and lost messages, sharing a chair, leaving
+await t.friendsTest({ over: ['board0'] })   // the same, by way of a real message board
 t.solidTest()            // trees, towers, boulders, signs, buildings
 t.people('Weasel Run')   // nobody may vanish while you can see them
 t.speed('Weasel Run')    // milliseconds per frame
