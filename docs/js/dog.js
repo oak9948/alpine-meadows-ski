@@ -134,7 +134,7 @@ export function stride(g, i, ph, travel, out, d = g.duty) {
 }
 
 // How each breed carries its tail, joint by joint, up is plus: standing easy, running; how far down it points on the resting figure, and how the rest of it curls when the dog sits.
-const TAILS = { golden: [[-.66, -.20, .02, .16], [.16, .06, .02, 0], .10], labrador: [[-.46, -.12, .06, .12], [.18, .05, 0, 0], .06], collie: [[-.50, -.10, .26, .44], [.42, .12, .05, 0], .555], rooster: [[1.22, .54, .68, .60], [1.00, .62, .80, .68], .06, [.25, .55, .60]], shepherd: [[-.46, -.06, .18, .28], [.52, .10, 0, 0], .704], husky: [[1.05, .88, .82, .60], [.30, .14, .10, .05], .10], corgi: [[-.10, 0, 0, 0], [.28, .06, 0, 0], .10] };
+const TAILS = { golden: [[-.66, -.20, .02, .16], [.16, .06, .02, 0], .10], labrador: [[-.46, -.12, .06, .12], [.18, .05, 0, 0], .06], collie: [[-.50, -.10, .26, .44], [.42, .12, .05, 0], .555], rooster: [[1.22, .54, .68, .60], [1.00, .62, .80, .68], 1.10, [.45, .60, .55]], shepherd: [[-.46, -.06, .18, .28], [.52, .10, 0, 0], .704], husky: [[1.05, .88, .82, .60], [.30, .14, .10, .05], .10], corgi: [[-.10, 0, 0, 0], [.28, .06, 0, 0], .10] };
 
 // ---------- one dog, and how it keeps you company ----------
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), fr = new THREE.Frustum(), pm = new M4(), sphere = new THREE.Sphere(), cm = new M4(), cq = new Qt(), wv = new THREE.Vector3(), nw = new THREE.Vector3(), st = [[0, 0, 0, 0], [0, 0, 0, 0]], FEET = [0, 1, 2, 3], DODGE = [.28, -.28, .55, -.55, .9, -.9, 1.3, -1.3, 1.8, -1.8, 2.5, -2.5];
