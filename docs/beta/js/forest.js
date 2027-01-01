@@ -68,7 +68,7 @@ vec4 leaf(float top,vec3 wn,vec2 wf,out float sn,out float bump){sn=0.;bump=0.;
 const cell = 'vT=k.y>.5&&k.y<1.5?uv:vec2((clamp(uv.x,.004,.996)+uRow)*.5,clamp(uv.y,.004,.996));';
 
 export function plant(R, scene) {
-  const n = trees.count; trees.y = new Float32Array(n); const at = new Float32Array(n * 3), dim = new Float32Array(n * 3); // heights in the file are above an ordinary January's snow
+  const n = trees.count; trees.y = new Float32Array(n); trees.up = new Float32Array(n).fill(9); const at = new Float32Array(n * 3), dim = new Float32Array(n * 3); // heights in the file are above an ordinary January's snow
   for (let i = 0; i < n; i++) { const g = groundAt(trees.x[i], trees.z[i]), y = trees.y[i] = g - .10; if (!trees.small[i]) trees.h[i] += Math.max(0, levelAt(trees.x[i], trees.z[i]) - g); at.set([trees.x[i], y, trees.z[i]], i * 3); dim.set([trees.h[i], trees.r[i], trees.k[i] + trees.yaw[i] * .999], i * 3); }
   trees.at = new THREE.InstancedBufferAttribute(at, 3); trees.dim = new THREE.InstancedBufferAttribute(dim, 3);
   // small lookup grid for skis and boughs
@@ -119,8 +119,8 @@ export function plant(R, scene) {
     m.customDepthMaterial = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...un, uTime: U.uTime, uWind: U.uWind, uFocus: U.uFocus }, vertexShader: '#include <common>\nuniform float uTime;' + VTX + 'void main(){body();gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.);}', fragmentShader: '#include <common>\n#include <packing>\n' + LEAF + 'varying float vFade;void main(){float q,w;if(leaf(1.,vec3(0.,1.,0.),vec2(0.),q,w).a<.4||vFade<.5)discard;gl_FragColor=packDepthToRGBA(gl_FragCoord.z);}' });
     m.castShadow = m.receiveShadow = true; m.frustumCulled = false; skipTight(m); scene.add(m); near.push({ g, A, D, m });
   });
-  let last = V(1e9); trees.again = () => { last = V(1e9); }; trees.focus = p => { U.uFocus.value.copy(p); oneWood?.(); if (Math.hypot(p.x - last.x, p.z - last.z) < 3) return; last = p.clone(); const c = near.map(() => 0), hits = []; trees.each(p.x, p.z, NEAR + 4, i => { hits.push([(trees.x[i] - p.x) ** 2 + (trees.z[i] - p.z) ** 2, i]); }); hits.sort((a, b) => a[0] - b[0]); hits.forEach(([dd, i]) => { // nearest first, so the ones behind are skipped
-      if (trees.small[i] && trees.y[i] + trees.h[i] < heightBase(trees.x[i], trees.z[i]) + .12) return; const far2 = dd > MID * MID, k = trees.k[i] + (far2 ? 2 * KIND : trees.yaw[i] > .5 ? KIND : 0), w = near[k]; if (c[k] < 460) { w.A.array.set(at.subarray(i * 3, i * 3 + 3), c[k] * 3); w.D.array.set(dim.subarray(i * 3, i * 3 + 3), c[k]++ * 3); } }); near.forEach((w, k) => { w.g.instanceCount = c[k]; w.m.visible = c[k] > 0; w.A.needsUpdate = w.D.needsUpdate = true; }); };
+  let last = V(1e9); trees.again = () => { last = V(1e9); for (let i = 0; i < n; i++) trees.up[i] = trees.y[i] + trees.h[i] - heightBase(trees.x[i], trees.z[i]); }; /* how far each one stands out of today's snow */ trees.focus = p => { U.uFocus.value.copy(p); oneWood?.(); if (Math.hypot(p.x - last.x, p.z - last.z) < 3) return; last = p.clone(); const c = near.map(() => 0), hits = []; trees.each(p.x, p.z, NEAR + 4, i => { hits.push([(trees.x[i] - p.x) ** 2 + (trees.z[i] - p.z) ** 2, i]); }); hits.sort((a, b) => a[0] - b[0]); hits.forEach(([dd, i]) => { // nearest first, so the ones behind are skipped
+      if (buried(i)) return; const far2 = dd > MID * MID, k = trees.k[i] + (far2 ? 2 * KIND : trees.yaw[i] > .5 ? KIND : 0), w = near[k]; if (c[k] < 460) { w.A.array.set(at.subarray(i * 3, i * 3 + 3), c[k] * 3); w.D.array.set(dim.subarray(i * 3, i * 3 + 3), c[k]++ * 3); } }); near.forEach((w, k) => { w.g.instanceCount = c[k]; w.m.visible = c[k] > 0; w.A.needsUpdate = w.D.needsUpdate = true; }); };
   trees.resnap = () => snapshots(R, kinds); return trees;
 }
 /** Limb the trees that reach into a chairlift's path, and fell the few that stand in it, the way a lift crew keeps its line open.
@@ -155,7 +155,9 @@ trees.each = (x, z, r, f) => { const g = trees.gs, a = v => clamp(Math.floor((v 
 /** Snow in the trees at the lodge and at the top of the hill, plaster on their windward side, and where the wind is from. */
 /** The hollow round a trunk, in metres: deep loose snow never fills in under the branches. The ground is drawn with the same shape. */
 trees.deep = .5; export const WELL = 1.15; const ease = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
-export const wellR = h => .55 + Math.min(1.25, h * .055), wellD = t => (.35 + .5 * trees.yaw[t]) * trees.deep;
+export const wellR = h => .55 + Math.min(1.25, h * .055), wellD = t => (.35 + .5 * trees.yaw[t]) * trees.deep * ease(.12, 1.5, trees.up[t]); // the less of a tree shows, the shallower its hollow
+/** A little tree the snow has covered: not drawn, no hollow round it and nothing to hit. */
+export const buried = t => trees.small[t] && trees.up[t] < .12;
 export const wellAt = (x, z) => { let d = 0; trees.each(x, z, 1.85, t => { if (trees.h[t] < 2) return; const r = Math.hypot(trees.x[t] - x, trees.z[t] - z) / wellR(trees.h[t]); if (r < 1) d = Math.max(d, wellD(t) * (1 - ease(.12, 1, r))); }); return d * WELL; };
 export const leaves = () => uf.uB.value;
 export const setLoad = (low, high, rime = 0, from = 225) => { uf.uLoad.value.set(low, high, rime, 0); const a = from * Math.PI / 180; uf.uWindF.value.set(Math.sin(a), -Math.cos(a)); trees.resnap?.(); };
