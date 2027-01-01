@@ -27,6 +27,7 @@ Pick a chair, then a run from the board at the top. An arrow leads you to it. Sk
 
 A gamepad works too.
 
+- **Speed:** air resistance and friction under your skis hold you back, and every turn costs speed. On a 15-degree groomer you settle at about 43 mph in a tuck, 37 standing and 26 in steady turns. Knee-deep powder on the same slope holds you to about half that. Wet snow is slower than dry, and ice is quicker.
 - **Powder:** go slowly and you sink to the knee; pick up speed and your skis float.
 - **Tree wells:** the snow is hollow round the trunks. Drift in slowly and you are stuck until you climb out.
 - **Rocks:** low rock slows and shakes you, and you may ride it out if you stay straight. Cliffs, boulders, trees and towers stop you.
@@ -70,6 +71,8 @@ The game starts with the resort's report for 31 December 2026. Once that is more
 - **Wind and drifts.** Where new snow blows to is worked out from the wind and the shape of the hill, not measured.
 - **The parks.** Tiegel Terrain Park is Alpine's park in the resort's 2024 updates, and the Shreadows was the expert park on Kangaroo years ago. The resort listed neither as open on 31 December 2026, and where each jump and rail stands is my own layout.
 - **Around the lifts.** The operators, signs, shovels and snowmobiles at each station are typical ones, not a record of what stands there.
+- **Room for the chairs.** So that no chair drags through snow or brushes anything, a few chairlift towers stand up to 1.5 metres taller than surveyed, trees that reach into a line are limbed, and the snow under it is dug out where it gets too deep. Two buildings beside the chairs are trimmed or moved over by a metre or so. The gondola has one tower fewer and three that are 9 to 15 metres taller, because its mapped line runs across buildings.
+- **Speeds.** They follow published measurements of ski friction and air drag, for one skier of 82 kg with gear. Ski length, wax and clothing make no difference here.
 - **Easy Return Road** is on the resort's list, but no map shows where it goes, so it is left out.
 - These lines are placed by eye from the painted trail map: Chute That Seldom Slides, CK Bench, Grouse Saddle, Big Bend Keyhole, Sherwood Creek, Nottingham's Notch and Kangaroo Ridge.
 
@@ -90,7 +93,7 @@ Then open http://localhost:8000. Opening `index.html` as a file will not work. A
 | `report.js`, `reportui.js` | Reads snow reports and sensors, and works out the state of the snow at every height |
 | `terrain.js` | Ground, snow, rock and grooming. The game and the picture read the same data, so the rock you see is the rock you hit |
 | `forest.js`, `brush.js` | Trees and bushes: modelled up close, pictures of the same models further away |
-| `physics.js`, `gear.js` | Skiing and falling, at 120 steps a second, and skis and poles that come off |
+| `physics.js`, `gear.js` | Skiing and falling, at 120 steps a second, with air resistance, ski friction and the push of loose snow, and skis and poles that come off |
 | `skier.js`, `people.js` | The figure, and everyone else on the hill |
 | `lifts.js`, `stations.js`, `village.js`, `landmarks.js`, `parks.js`, `parts.js` | Lifts and their stations, lodges, boulders, signs, towers and jumps |
 | `runs.js`, `map.js` | How runs and lifts connect, and the trail map |
@@ -104,6 +107,8 @@ t = await import('./test.js')
 t.all()                  // an autopilot skis every run
 t.startTest()            // from every lift: buttons in sight, and the up arrow gets you moving
 t.screenTest()           // every button on every screen in sight, at this window size
+t.speedTest()            // the speed you settle at on groomed snow, packed snow and powder, by slope
+t.liftTest()             // a chair round every lift: nothing in its way, and the same people from bottom to top
 t.rockTest()             // skis over rock at speed: it must always be felt
 t.crashTest()            // how far each fall slides
 t.powderTest()           // how deep the skis ride at each speed

@@ -119,6 +119,17 @@ export function plant(R, scene) {
       if (trees.small[i] && trees.y[i] + trees.h[i] < heightBase(trees.x[i], trees.z[i]) + .12) return; const far2 = dd > MID * MID, k = trees.k[i] + (far2 ? 2 * KIND : trees.yaw[i] > .5 ? KIND : 0), w = near[k]; if (c[k] < 460) { w.A.array.set(at.subarray(i * 3, i * 3 + 3), c[k] * 3); w.D.array.set(dim.subarray(i * 3, i * 3 + 3), c[k]++ * 3); } }); near.forEach((w, k) => { w.g.instanceCount = c[k]; w.m.visible = c[k] > 0; w.A.needsUpdate = w.D.needsUpdate = true; }); };
   trees.resnap = () => snapshots(R, kinds); return trees;
 }
+/** Limb the trees that reach into a chairlift's path, and fell the few that stand in it, the way a lift crew keeps its line open.
+ *  path: x, z, -, half the width to clear, and the lowest and highest point of a passing chair. */
+export function limb(path) {
+  const D = trees.dim.array, B = trees.brush, out = { limbed: 0, felled: 0 }; for (let i = 0; i < path.length; i += 2) { const [x, z, , half, y0, y1] = path[i]; trees.each(x, z, half + 8.6, t => {
+    const h = trees.h[t], by = trees.y[t]; if (h < .1 || by + h < y0) return; const F = FORM[trees.k[t]], room = Math.hypot(trees.x[t] - x, trees.z[t] - z) - half, lo = (y0 - by) / h, hi = Math.min(1, (y1 - by) / h); let reach = .36;
+    for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; if (v >= F.s) reach = Math.max(reach, F.f((v - F.s) / (1 - F.s)) * 1.25); }
+    if (room < .3 + h * .015) { trees.h[t] = trees.r[t] = .01; out.felled++; } else if (trees.r[t] * reach > room) { trees.r[t] = room / reach; out.limbed++; } else return; D[t * 3] = trees.h[t]; D[t * 3 + 1] = trees.r[t]; }); }
+  const low = new Map(); for (const [x, z, , half, y0] of path) if (y0 < heightBase(x, z) + 3) { const k = Math.floor(x / 8) + ',' + Math.floor(z / 8); (low.get(k) || low.set(k, []).get(k)).push([x, z, half, y0]); }
+  for (let i = 0; i < B.x.length; i++) { const cx = Math.floor(B.x[i] / 8), cz = Math.floor(B.z[i] / 8); for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) for (const [x, z, half, y0] of low.get((cx + u) + ',' + (cz + v)) || []) if (Math.hypot(x - B.x[i], z - B.z[i]) < half + B.h[i] * .6 && heightBase(B.x[i], B.z[i]) + B.h[i] > y0 - .1) B.h[i] = 0; } // bushes too, where the chairs hang low
+  return trees.line = out;
+}
 function outskirts(chunk) { // from the winter satellite picture: ten metres to a pixel, trees where it is dark
   const im = textures.mid.image, c = document.createElement('canvas'), R0 = 3900, S = 780, r = rng(9); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 1024 - S / 2, 1024 + 25.6 - S / 2, S, S, 0, 0, S, S); const d = g.getImageData(0, 0, S, S).data, step = 12.5, CS = 390;
   for (let cz = -R0 + 256; cz < R0 + 256; cz += CS) for (let cx = -R0; cx < R0; cx += CS) { const A = [], D = []; let lo = 1e9, hi = -1e9;

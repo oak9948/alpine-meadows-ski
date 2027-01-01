@@ -34,11 +34,19 @@ function rows(g) { // coarse rows widened to the full grid, two at a time
   const A = [new Float32Array(NX), new Float32Array(NX)], at = [-1, -1]; const fill = (o, j) => { const b = j * g.w; for (let i = 0; i < NX; i++) { const u = clamp((i + .5) / 2 - .5, 0, g.w - 1.001), k = u | 0, f = u - k; o[i] = g.a[b + k] * (1 - f) + g.a[b + k + 1] * f; } };
   return j => { const v = clamp((j + .5) / 2 - .5, 0, g.h - 1.001), k = v | 0; if (at[0] !== k) { if (at[1] === k) { A.reverse(); at.reverse(); } else { fill(A[0], k); at[0] = k; } } if (at[1] !== k + 1) { fill(A[1], k + 1); at[1] = k + 1; } return [A[0], A[1], v - k]; };
 }
+// Under a chairlift the cats dig the snow out when it gets too deep: for each cell there, the highest it may stand.
+let clearK = new Uint32Array(0), clearY = new Float32Array(0);
+/** list: x, z, highest snow, half width of the cut, -, -, and the way the chair is going and how steeply; the sides of the cut slope up from there. Snow answers only to the chairs right above it. */
+export function keepClear(list) {
+  const M = new Map(); for (const [x, z, y, half, , , dx, dz, grade] of list) { const R = Math.ceil((half + 5) / CELL), i0 = Math.round((x - X0) / CELL - .5), j0 = Math.round((z - Z0) / CELL - .5); for (let j = j0 - R; j <= j0 + R; j++) for (let i = i0 - R; i <= i0 + R; i++) { if (i < 0 || j < 0 || i >= NX || j >= NZ) continue; const u = X0 + (i + .5) * CELL - x, v = Z0 + (j + .5) * CELL - z; const s = u * dx + v * dz; if (Math.abs(s) > 2) continue; const k = j * NX + i, lim = y + s * grade + Math.max(0, Math.abs(u * dz - v * dx) - half - 1.1) * .62; if (lim < h0[k] + 11 && lim < (M.get(k) ?? 1e9)) M.set(k, lim); } }
+  clearK = Uint32Array.from(M.keys()); clearY = Float32Array.from(M.values());
+}
 export function lay(c) {
   cond = c; const kD = new Float32Array(EN), RT = new Uint8Array(EN * 16);
   for (let i = 0; i < EN; i++) { const ft = (E0 + i) * 3.28084, d = c.depthAt(ft), ef = d + 1.6 * Math.min(.45, c.freshAt(ft)), w = .15 + .28 * ef; kD[i] = d < 1.8 ? -Math.min(1.25, (1.8 - d) / 1.35) : Math.min(1.5, (d - 1.8) / 2.8); for (let L = 1; L < LV.length; L++) RT[i * 16 + L] = clamp(.5 + (LV[L] - ef) / (2 * w)) * 255; }
   const rl = rows(lo), rh = rows(hi), mk = T.m.image.data; c.mog = 1 - .82 * smooth(.08, .5, c.freshAt(8120)); TG.uMogK.value = c.mog;
   for (let j = 0, k = 0; j < NZ; j++) { const [a0, a1, f] = rl(j), [b0, b1] = rh(j); for (let i = 0; i < NX; i++, k++) { const z = h0[k], e = clamp((z - E0) | 0, 0, EN - 1), q = kD[e]; h[k] = z + (q < 0 ? -q * (a0[i] * (1 - f) + a1[i] * f) : q * (b0[i] * (1 - f) + b1[i] * f)); mk[k * 4 + 2] = rock[k] = RT[e * 16 + needL[k]]; } }
+  for (let i = 0; i < clearK.length; i++) if (h[clearK[i]] > clearY[i]) h[clearK[i]] = clearY[i];
   weather(c); T.h.needsUpdate = T.m.needsUpdate = true; const n2 = normals(h, NX, NZ, CELL); T.n.image.data = n2.image.data; T.n.needsUpdate = true;
   const deep = smooth(.55, 1.9, c.depthAt(6900)); for (const s of scenes) { s.g.globalAlpha = 1; s.g.drawImage(s.deep, 0, 0); s.g.globalAlpha = 1 - deep; if (deep < 1) s.g.drawImage(s.thin, 0, 0, s.c.width, s.c.height); s.t.needsUpdate = true; }
   const u = TG.uSnow.value; u.x = c.onGroomed; u.y = c.dust; u.z = c.skied; u.w = c.rime; const a = c.windFrom * Math.PI / 180; TG.uWindD.value.set(-Math.sin(a), Math.cos(a)); // the way the wind blows
