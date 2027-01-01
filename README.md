@@ -12,6 +12,8 @@ An unofficial fan game, not connected with Palisades Tahoe. Inspired by Nick Atk
 
 Pick a chair, then a run from the board at the top. An arrow leads you to it. Ski to any lift and stop to ride back up. On Treeline Cirque you choose where to get off: the mid-station or the top.
 
+A card with the basics opens the first time you go skiing. **How to ski** on the home screen or in the pause menu brings it back.
+
 | Key | |
 | --- | --- |
 | ← → | Carve; spin in the air off a jump |
@@ -107,6 +109,7 @@ t = await import('./test.js')
 t.all()                  // an autopilot skis every run
 t.startTest()            // from every lift: buttons in sight, and the up arrow gets you moving
 t.screenTest()           // every button on every screen in sight, at this window size
+t.lessonTest()           // the how-to-ski card: opens once by itself, fits, and shows the keys you press
 t.speedTest()            // the speed you settle at on groomed snow, packed snow and powder, by slope
 t.liftTest()             // a chair round every lift: nothing in its way, and the same people from bottom to top
 t.rockTest()             // skis over rock at speed: it must always be felt

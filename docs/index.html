@@ -13,8 +13,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312382c'/%3E%3Cpath d='M4 25 13 9l5 8 3-5 7 13z' fill='%23fff'/%3E%3Cpath d='m13 9 3 5-3 2-3-2z' fill='%23f5b700'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=5">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=5","./js/brush.js":"./js/brush.js?v=5","./js/core.js":"./js/core.js?v=5","./js/forest.js":"./js/forest.js?v=5","./js/gear.js":"./js/gear.js?v=5","./js/landmarks.js":"./js/landmarks.js?v=5","./js/lifts.js":"./js/lifts.js?v=5","./js/map.js":"./js/map.js?v=5","./js/parks.js":"./js/parks.js?v=5","./js/parts.js":"./js/parts.js?v=5","./js/people.js":"./js/people.js?v=5","./js/physics.js":"./js/physics.js?v=5","./js/report.js":"./js/report.js?v=5","./js/reportui.js":"./js/reportui.js?v=5","./js/runs.js":"./js/runs.js?v=5","./js/skier.js":"./js/skier.js?v=5","./js/sky.js":"./js/sky.js?v=5","./js/snowfx.js":"./js/snowfx.js?v=5","./js/stations.js":"./js/stations.js?v=5","./js/terrain.js":"./js/terrain.js?v=5","./js/village.js":"./js/village.js?v=5"}}</script>
+<link rel="stylesheet" href="style.css?v=6">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=6","./js/brush.js":"./js/brush.js?v=6","./js/core.js":"./js/core.js?v=6","./js/forest.js":"./js/forest.js?v=6","./js/gear.js":"./js/gear.js?v=6","./js/landmarks.js":"./js/landmarks.js?v=6","./js/lifts.js":"./js/lifts.js?v=6","./js/map.js":"./js/map.js?v=6","./js/parks.js":"./js/parks.js?v=6","./js/parts.js":"./js/parts.js?v=6","./js/people.js":"./js/people.js?v=6","./js/physics.js":"./js/physics.js?v=6","./js/report.js":"./js/report.js?v=6","./js/reportui.js":"./js/reportui.js?v=6","./js/runs.js":"./js/runs.js?v=6","./js/skier.js":"./js/skier.js?v=6","./js/sky.js":"./js/sky.js?v=6","./js/snowfx.js":"./js/snowfx.js?v=6","./js/stations.js":"./js/stations.js?v=6","./js/terrain.js":"./js/terrain.js?v=6","./js/village.js":"./js/village.js?v=6"}}</script>
 </head>
 <body data-state="load">
 <canvas id="view" aria-label="Ski game"></canvas>
@@ -39,8 +39,9 @@
       <label>Time <select id="hour"></select></label>
       <label>Sky <select id="sky"></select></label>
       <button id="homemap">Trail map</button>
+      <button id="howbtn">How to ski</button>
     </div>
-    <p class="keys"><kbd>←</kbd><kbd>→</kbd> Carve <kbd>↑</kbd> Push, tuck <kbd>↓</kbd> Brake <kbd>Space</kbd> Jump <kbd>1</kbd><kbd>2</kbd> Chase, goggles <kbd>G</kbd> Wipe goggles <kbd>T</kbd> Map <kbd>L</kbd> Run names <kbd>R</kbd> Restart <kbd>F</kbd> Full screen <kbd>Esc</kbd> Pause</p>
+    <p class="keys"><span><kbd>←</kbd><kbd>→</kbd> Carve</span> <span><kbd>↑</kbd> Push, tuck</span> <span><kbd>↓</kbd> Brake</span> <span><kbd>Space</kbd> Jump</span> <span><kbd>1</kbd><kbd>2</kbd> Chase, goggles</span> <span><kbd>G</kbd> Wipe goggles</span> <span><kbd>T</kbd> Map</span> <span><kbd>L</kbd> Run names</span> <span><kbd>R</kbd> Restart</span> <span><kbd>F</kbd> Full screen</span> <span><kbd>Esc</kbd> Pause</span></p>
     <p class="credit">An unofficial fan game, not connected with Palisades Tahoe. Inspired by Nick Atkins’ <a href="https://palisades.slippytoad.com/">Palisades Tahoe Ski Simulation</a>. Terrain and trees: USGS laser survey. Snow cover and surroundings: contains modified Copernicus Sentinel data 2017 to 2026. Live snow: USDA NRCS. Live weather: <a href="https://open-meteo.com/">Open-Meteo</a>. Distant heights: Mapzen terrain tiles. Lines, lifts and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="https://github.com/oak9948/alpine-meadows-ski">How it was made</a></p>
   </section>
 </main>
@@ -56,6 +57,17 @@
     <h3>Or ski a day to remember</h3><div id="past"></div>
   </div>
 </section>
+
+<section id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howhead"><div class="in" tabindex="-1">
+  <h2 id="howhead">How to ski</h2>
+  <ul>
+    <li><img src="tex/how-push.webp?v=6" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowUp KeyW">↑</kbd></span>Push off</h3><p class="tap">Drag up</p><p>Hold to get moving. Keep holding to tuck and go faster.</p></li>
+    <li><img src="tex/how-turn.webp?v=6" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowLeft KeyA">←</kbd><kbd data-k="ArrowRight KeyD">→</kbd></span>Turn</h3><p class="tap">Drag sideways</p><p>Hold to carve. Turning across the hill slows you down.</p></li>
+    <li><img src="tex/how-brake.webp?v=6" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowDown KeyS">↓</kbd></span>Brake</h3><p class="tap">Brake button</p><p>Hold to slow down and stop.</p></li>
+    <li><img src="tex/how-jump.webp?v=6" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="Space">Space</kbd></span>Jump</h3><p class="tap">Jump button</p><p>Hold, then let go. Hold longer to jump higher.</p></li>
+  </ul>
+  <footer><p>Follow the yellow arrow to your run, then to a chairlift. Stop beside the lift to ride back up.</p><button id="howgo" class="main">Got it</button></footer>
+</div></section>
 
 <section id="board" hidden aria-labelledby="boardname">
   <header><h2 id="boardname"></h2><span id="boardfeet"></span></header>
@@ -78,7 +90,7 @@
 
 <div id="rideui" hidden><p>Riding <b id="ridename"></b></p><div class="bar"><i id="ridebar"></i></div><div id="offs" class="seg" role="group" aria-label="Where to get off" hidden><button id="offmid">Mid-station</button><button id="offtop">Top</button></div><button id="skip" class="main">Skip to the top</button></div>
 
-<section id="pause" class="panel" hidden><h2>Paused</h2><button id="resume" class="main">Keep skiing</button><button id="restart">Restart the run</button><button id="pausemap">Trail map</button><button id="viewbtn"></button><button id="labelbtn"></button><button id="jacket">Change jacket</button><button id="unitbtn"></button><label class="opt">Volume <input id="vol" type="range" min="0" max="100" step="5"></label><label class="opt">Picture <select id="detail"><option value="auto">Automatic</option><option value="full">Full sharpness</option><option value="saver">Battery saver</option></select></label><button id="tohome">Pick another lift</button></section>
+<section id="pause" class="panel" hidden><h2>Paused</h2><button id="resume" class="main">Keep skiing</button><button id="restart">Restart the run</button><button id="pausemap">Trail map</button><button id="howpause">How to ski</button><button id="viewbtn"></button><button id="labelbtn"></button><button id="jacket">Change jacket</button><button id="unitbtn"></button><label class="opt">Volume <input id="vol" type="range" min="0" max="100" step="5"></label><label class="opt">Picture <select id="detail"><option value="auto">Automatic</option><option value="full">Full sharpness</option><option value="saver">Battery saver</option></select></label><button id="tohome">Pick another lift</button></section>
 <section id="done" class="panel" hidden><h2 id="donehead"></h2><dl id="stats"></dl><p id="doneruns"></p><button id="rideagain" class="main"></button><button id="keep">Keep skiing</button><button id="donemap">Trail map</button><button id="donehome">Pick another lift</button></section>
 <section id="map" hidden><div class="sheet"><canvas id="sheet" aria-label="Trail map of Alpine Meadows. Drag to move, scroll or pinch to zoom."></canvas><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div><aside><h2 id="pickname"></h2><p id="pickinfo"></p><div class="acts"><button id="skithis" class="main" disabled>Ski it</button><button id="mapback">Back</button></div><input id="find" type="search" placeholder="Find a run" aria-label="Find a run by name" autocomplete="off"><div id="runlist"></div></aside></section>
 
@@ -88,6 +100,6 @@
 // If part of the game does not arrive, try once more, then say so.
 addEventListener('error', e => { if (e.target?.tagName !== 'SCRIPT') return; let again = false; try { again = !sessionStorage.alpineRetry; sessionStorage.alpineRetry = 1; } catch { /* private window */ } if (again) return void setTimeout(() => location.reload(), 600); document.getElementById('load').classList.add('bad'); document.getElementById('loadmsg').textContent = 'The mountain did not finish loading. Check your connection, then reload the page.'; }, true);
 </script>
-<script type="module" src="js/main.js?v=5"></script>
+<script type="module" src="js/main.js?v=6"></script>
 </body>
 </html>
