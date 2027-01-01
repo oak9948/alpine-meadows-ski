@@ -8,7 +8,7 @@ const set = (c, g, f, k = .06) => { c.g.gain.setTargetAtTime(g, ctx.currentTime,
 export function quiet() { if (ctx) for (const c of [wind, hiss, edge, grit, motor, steel]) set(c, 0, 0, .1); }
 export const grind = v => { onRail = v; };
 export function update(b, base, lift) {
-  if (!ctx) return; const s = b.speed, on = b.air || b.down > 0 ? 0 : 1, rock = b.rock > .5 ? 1 : 0, soft = b.soft, ice = b.ice || 0, w = Math.abs(b.edge) * .7 + b.brake;
+  if (!ctx) return; const s = b.speed, on = b.air || b.down > 0 ? 0 : 1, rock = b.rock > .5 ? 1 : 0, soft = b.soft || 0, ice = b.ice || 0, w = Math.abs(b.edge) * .7 + b.brake;
   set(wind, base + Math.min(1, s / 28) ** 1.6 * .9, 260 + s * 26); set(hiss, on * (1 - rock) * Math.min(1, s / 14) * (.07 + .16 * w + .05 * (b.groomed || 0)) * (1 - ice * .5), 900 + s * 45 - soft * 500); set(edge, on * (1 - rock) * Math.min(1, s / 12) * w * (1 - soft) * (.06 + ice * .2), 2300 + s * 40 + ice * 1500); set(grit, on * rock * Math.min(1, s / 4) * .9, 700 + s * 60, .02); set(motor, lift * .5, 85 + lift * 25, .3); if (!b.rail) onRail = 0; set(steel, onRail * .55, 2100 + s * 90, .03);
 }
 export function ride(speed) { if (!ctx) return; set(wind, .16, 330); set(hiss, 0); set(edge, 0); set(grit, 0); set(motor, speed < 2 ? .5 : .08, 100, .3); }

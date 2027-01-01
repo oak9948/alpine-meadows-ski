@@ -132,7 +132,7 @@ t.crashTest()            // how far each fall slides
 t.powderTest()           // how deep the skis ride at each speed
 t.wellTest()             // into a tree well and out again
 await t.parkTest()       // every jump, box and rail
-await t.wristTest()      // no wrist bends further than a real one
+await t.wristTest()      // no wrist bends or turns further, or faster, than a real one
 await t.friendsTest()    // four in a group and a fifth refused, late and lost messages, sharing a chair, leaving
 t.solidTest()            // trees, towers, boulders, signs, buildings
 t.people('Weasel Run')   // nobody may vanish while you can see them
