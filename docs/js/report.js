@@ -94,7 +94,7 @@ export function settle(r = {}, { groomers = [], usual = [] } = {}) {
   const n72 = Math.max(n48, r.new72 ?? n48 + (n5 - n48) * .35), hang = (n24 + (n48 - n24) * .55 + (n72 - n48) * .22) * more, shed = (sky === 'clear' ? .12 : sky === 'partly' ? .08 : 0) + clamp((c.hi - 29) / 9) * .6; c.loadAt = ft => clamp(1.08 - 1.08 * Math.exp(-hang * Math.exp((ft - MID_FT) * lap) / 8.5)) * (1 - shed) * (1 - clamp((c.gust - 24) / 60, 0, c.snowing ? .35 : .8) * smooth(7300, 8350, ft)); /* a gale strips the ridge first */ c.dust = clamp(1 - Math.exp(-(n24 + (n48 - n24) * .5) / 4)) * (1 - shed * .7); c.rime = clamp((c.gust - 28) / 40) * (['storm', 'snow', 'fog', 'flurries'].includes(sky) ? 1 : n24 > 5 ? .6 : 0) * (temp < 31 ? 1 : 0);
   c.skied = clamp(1 - n24 / 14, .15, 1); c.old = old;
   // which cats went out, which chairs turn
-  c.groomed = new Set(r.groomed?.length ? [...r.groomed, ...(r.given ? [] : usual)] : groomers); /* a report you give is taken at its word; the game's own leaves out cat tracks that are there every normal night */ c.onGroomed = clamp(n24 / 26, 0, 1) * (c.snowing ? .16 : .05); // snow that has come down since the cats finished, metres
+  c.groomed = new Set([...groomers, ...usual]); /* the same strips every day for now, whatever a report names */ c.onGroomed = clamp(n24 / 26, 0, 1) * (c.snowing ? .16 : .05); // snow that has come down since the cats finished, metres
   c.closed = new Set(r.closed || (c.gust >= 75 ? UPPER : c.gust >= 60 ? ['Summit Six', 'Alpine Bowl', 'Sherwood Express', 'Scott'] : [])); return c;
 }
 /** The hill with the report switched off: a few inches overnight, groomed after, on a good mid-winter base. */
@@ -108,6 +108,8 @@ export function advance(r, k) {
 }
 
 // ---------- today's sensors ----------
+/** Whether the game asks anybody for live snow and weather. Off for now: it skis the report it comes with, or the one you paste. */
+export const LIVE = false;
 /** Snow sensors run by the USDA beside the resort, and Open-Meteo's weather for the top of the hill. Nothing about the visitor is sent. */
 export async function live(get = (u) => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })) {
   const day = (d, k = 0) => { d = new Date(d); d.setDate(d.getDate() + k); return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(d); }, now = new Date();
@@ -120,5 +122,5 @@ export async function live(get = (u) => fetch(u).then(r => { if (!r.ok) throw ne
 }
 /** The report that ships with the game gets old. After a day and a half, ask the sensors instead; if they do not answer in time, keep it. */
 export async function upToDate(r, { now = Date.now(), wait = 6000, get } = {}) {
-  if (r?.date && now - new Date(r.date + 'T12:00:00') < 36 * 36e5) return r; let t; try { return await Promise.race([live(get), new Promise((_, no) => { t = setTimeout(() => no(new Error('slow')), wait); })]); } catch { return r || {}; } finally { clearTimeout(t); }
+  if (!LIVE && !get || r?.date && now - new Date(r.date + 'T12:00:00') < 36 * 36e5) return r; let t; try { return await Promise.race([live(get), new Promise((_, no) => { t = setTimeout(() => no(new Error('slow')), wait); })]); } catch { return r || {}; } finally { clearTimeout(t); }
 }

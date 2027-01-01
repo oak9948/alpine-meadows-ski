@@ -90,9 +90,9 @@ Press **Paste a report** and paste the whole [OpenSnow page for Palisades Tahoe]
 
 The switch on the card turns the report off. You then get good mid-winter snow with every chair running, and pick the sky yourself. Switch it back on and your report is still there.
 
-**Live snow sensors** reads two government snow stations beside the resort and the weather for the top of the hill. A report with a forecast lets you ski the next few days. Four past days are built in, from a 28-inch December to the 151 inches of March 2023.
+Live snow sensors are switched off for now (`LIVE` in `report.js`). A report with a forecast lets you ski the next few days. Four past days are built in, from a 28-inch December to the 151 inches of March 2023.
 
-The game starts with the resort's report for 31 December 2026. Once that is more than a day and a half old, it reads the sensors instead.
+The game starts with the resort's report for 31 December 2026.
 
 ## Where the mountain comes from
 
@@ -114,7 +114,7 @@ The game starts with the resort's report for 31 December 2026. Once that is more
 
 - **How much ground shows.** On 27 satellite pictures kept back for checking, the game was right to within a quarter of each ten-metre square in 90% of the open ground. The misses are mostly light dustings.
 - **Wind and drifts.** Where new snow blows to is worked out from the wind and the shape of the hill, not measured.
-- **Groomed strips.** In the open they are measured to about five metres. Between trees a satellite cannot see them, so they fill the gap the trees leave. Robin Hood, Scotty's Beam, Winter Road, Ray's Rut and D-8 are groomed only when the report names them, because most of the time they are not. Wolverine Bowl and the cat track to it along the ridge from Summit Six are groomed every normal night, as somebody who skis there says; where exactly the track lies is worked out from the ground. Every pass follows the run's middle line; real drivers also turn and cross.
+- **Groomed strips.** In the open they are measured to about five metres. Between trees a satellite cannot see them, so they fill the gap the trees leave. The same runs are groomed every day, whatever a report names. Robin Hood, Scotty's Beam, Winter Road, Ray's Rut and D-8 are not among them, because most of the time no cat goes there. Wolverine Bowl, the cat track to it along the ridge from Summit Six and the road along the Sherwood ridge past Treeline Cirque are, as somebody who skis there says; where exactly the track lies is worked out from the ground. Every pass follows the run's middle line; real drivers also turn and cross.
 - **Cornices.** Measured: the crests, and the height of the wall between Wolverine and Beaver Bowls, 1 to 3 metres with 4 feet of snow and 4 to 7 with 9 feet. Worked out: every other cornice, from how sharply the ground drops, the winter's southwest storms, and today's wind and new snow. A guess: how fast a northeast wind wears them down, and where bombs and slides have left gaps. Lips that skiers build beside cat roads, and drifts behind single trees, are left out.
 - **The parks.** Tiegel Terrain Park is Alpine's park in the resort's 2024 updates, and the Shreadows was the expert park on Kangaroo years ago. The resort listed neither as open on 31 December 2026, and where each jump and rail stands is my own layout.
 - **Signs.** The boards at the top of Summit Six, Sherwood Express, Treeline Cirque and Scott, at the end of Wolverine Bowl and on Return Road carry what photographs from 2023 to 2026 show, as far as they can be read. At the other forks the look is right, but which planks hang there is my guess. Every run has a sign here; on the hill some do not.
@@ -170,6 +170,7 @@ t.lessonTest()           // the how-to-ski card: opens once by itself, fits, and
 t.speedTest()            // the speed you settle at on groomed snow, packed snow and powder, by slope
 t.liftTest()             // a chair round every lift: nothing in its way, and the same people from bottom to top
 await t.lineTest()       // typical waits on every kind of day, and standing in line at every lift
+await t.postTest()       // every post of every station reaches the ground
 await t.lipTest()        // cornices: size and side for four kinds of weather, clear of runs and chairs, every tall one can be dropped, drawn as it is hit
 t.rockTest()             // skis over rock at speed: it must always be felt
 t.crashTest()            // how far each fall slides

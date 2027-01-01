@@ -1,5 +1,5 @@
 // The snow report on the home screen, and the window where you paste a new one.
-import { parse, live, SKY_WORDS, SURFACE_WORDS, WINDS } from './report.js';
+import { parse, live, LIVE, SKY_WORDS, SURFACE_WORDS, WINDS } from './report.js';
 const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 // Days worth skiing again: snow depths from the USDA sensors either side of the resort, weather from that day's record.
 export const PAST = [
@@ -29,6 +29,7 @@ function read() { // as you paste or type, show what was understood
 function open() { draft = null; $('reptext').value = ''; $('report').hidden = false; read(); document.body.dataset.sheet = 1; $('reptext').focus({ preventScroll: true }); }
 function close() { $('report').hidden = true; delete document.body.dataset.sheet; X.back?.(); }
 function send() { if (!draft || !ready()) return; const r = { ...draft, given: 1 }; r.src ||= 'Your report'; r.date ||= new Date().toLocaleDateString('en-CA'); if (r.new5 !== undefined && r.new24 !== undefined && r.new5 < r.new24) r.new5 = r.new24; close(); X.apply(r, 0).then(card); }
+for (const id of ['sensors', 'sensors2']) $(id).hidden = !LIVE;
 async function sensors() { const b = [$('sensors'), $('sensors2')], was = b.map(e => e.textContent); b.forEach(e => { e.disabled = true; e.textContent = 'Reading the sensors'; }); try { const r = await live(); r.given = 1; if (!$('report').hidden) close(); await X.apply(r, 0); card(); } catch { $('repsrc').textContent = 'The snow sensors did not answer. Try again in a minute, or paste a report.'; } b.forEach((e, i) => { e.disabled = false; e.textContent = was[i]; }); }
 /** The card: what the report says for the day you are skiing. */
 function card() {
