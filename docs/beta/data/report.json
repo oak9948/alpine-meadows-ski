@@ -1,0 +1,14 @@
+{
+ "src": "Palisades Tahoe snow report", "place": "Alpine Meadows", "date": "2026-12-31",
+ "read": ["new24", "new72", "new7", "depth", "season", "temp", "wind", "sky", "surface", "lifts", "groomed"],
+ "new24": 26, "newLow": 17, "new72": 49, "new5": 66, "new7": 71, "depth": 78, "depthLow": 67, "season": 176,
+ "temp": 24, "hi": 26, "lo": 20, "wind": 42, "gust": 67, "dir": "SW", "level": 4400, "sky": "storm", "surface": "powder",
+ "midOnly": true, "open": ["Roundhouse", "Treeline Cirque", "Meadow", "Subway"], "closed": ["Summit Six", "Alpine Bowl", "Kangaroo", "Yellow", "Scott", "Lakeview", "Sherwood Express"],
+ "groomed": ["Alpine Bowl", "Charity", "Dance Floor", "East Runout", "Kangaroo Main Run", "Ladies' Slalom", "Loop Road", "Nick's Run", "Rock Garden", "Sandy's Corner", "Upper Weasel One", "Werner's Schuss", "West Runout", "Bobby's Run", "East Creek", "Summer Road", "Tiegel", "Weasel Run"],
+ "days": [
+  { "day": "Thu", "n": 31, "snow": 17, "hi": 26, "lo": 20, "wind": 42, "gust": 67, "dir": "SW", "sky": "storm" },
+  { "day": "Fri", "n": 1, "snow": 10, "hi": 25, "lo": 19, "wind": 9, "gust": 22, "dir": "E", "sky": "snow" },
+  { "day": "Sat", "n": 2, "snow": 0, "hi": 23, "lo": 19, "wind": 14, "gust": 24, "dir": "W", "sky": "clear" },
+  { "day": "Sun", "n": 3, "snow": 9, "hi": 27, "lo": 21, "wind": 18, "gust": 42, "dir": "SW", "sky": "storm" },
+  { "day": "Mon", "n": 4, "snow": 5, "hi": 28, "lo": 23, "wind": 12, "gust": 34, "dir": "SW", "sky": "flurries" }]
+}

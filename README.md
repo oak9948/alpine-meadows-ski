@@ -147,6 +147,8 @@ python3 -m http.server --directory docs
 
 Then open http://localhost:8000. Opening `index.html` as a file will not work. After a change, raise the `v=` number throughout `index.html` so browsers fetch the new files.
 
+`docs/beta/` is the [beta site](https://oak9948.github.io/alpine-meadows-ski/beta/), a second copy of the game for trying a change before it goes live. Do not edit it by hand: build it with `python3 tools/beta.py origin/BRANCH "What to test"` and commit the result. It keeps its own settings, drawings and friend groups.
+
 Every draw costs about the same however small the thing is, so put things together: `Parts.split` adds to one mesh for everything built, and every sign made with `board` and put under `signs.root` joins one mesh once you are 34 metres away. `t.costTest()` tells you if a change made the picture heavier.
 
 | File in `docs/js/` | |

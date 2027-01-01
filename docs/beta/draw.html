@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Beta: Fix the map: Alpine Meadows ski simulation</title>
+<meta name="description" content="Draw where a run or cat track in the Alpine Meadows ski simulation is wrong, and send it as a link.">
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800;900&display=swap">
+<style>
+:root{--pine:#12382c;--deep:#0c241d;--snow:#f6f8f7;--sign:#f5b700;--ink:#14231d}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#dfe6ea;color:var(--snow);font:500 16px/1.35 Overpass,"Helvetica Neue",Arial,sans-serif;overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;border-radius:6px;background:#1f5a48;padding:11px 14px 9px;font-weight:800;min-height:44px;cursor:pointer}
+button:hover{background:#2a7059}button:disabled{opacity:.5;cursor:default}
+.main,[aria-pressed=true]{background:var(--sign);color:var(--ink)}.main:hover,[aria-pressed=true]:hover{background:#ffd046}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#map.draw{cursor:crosshair}
+header{position:fixed;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 10px;display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;background:var(--pine)}
+h1{font-size:20px;font-weight:900;margin:3px 0 0;line-height:1.1}header p{margin:0;font-size:14.5px;flex:1 1 260px}
+#tools{display:flex;gap:6px;flex-wrap:wrap}
+#bar{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;background:var(--deep);padding:6px;border-radius:10px;max-width:calc(100vw - 16px)}
+#bar button{white-space:nowrap}
+#sheet{position:fixed;right:12px;bottom:84px;width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 190px);overflow:auto;background:var(--pine);border-radius:8px;padding:14px 16px 16px;display:grid;gap:10px}
+h2{font-size:19px;font-weight:900;margin:4px 0 0}label{display:grid;gap:5px;font-weight:700}
+input,textarea{background:#fff;color:var(--ink);border:0;border-radius:5px;padding:10px 11px 8px;width:100%}textarea{min-height:74px;resize:vertical}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}.kinds button{padding:8px 11px 6px;min-height:40px;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{flex:1}
+ol{margin:0;padding:0;list-style:none;display:grid;gap:6px}li button{width:100%;text-align:left;font-weight:700;display:flex;gap:10px;align-items:center}li i{flex:none;width:13px;height:13px;border-radius:50%;border:2px solid #fff}
+small{font-size:14px;opacity:.92}#say{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--deep);padding:14px 20px 11px;border-radius:8px;font-weight:800;pointer-events:none}
+@media(max-width:620px){header p{display:none}#bar{gap:4px;padding:5px}#bar button{padding:11px 8px 9px;font-size:14px}#tools{margin-left:auto}#sheet{left:12px;right:12px;width:auto;max-height:52dvh}}
+</style>
+</head>
+<body>
+<canvas id="map" aria-label="Map of Alpine Meadows with every run, lift and cat track in the game"></canvas>
+<header><h1>Fix the map (beta)</h1><p id="lead">Know Alpine Meadows well? Draw where a run or cat track is wrong or missing, say what you know, and send it.</p><div id="tools"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div></header>
+<section id="sheet" hidden></section>
+<nav id="bar" aria-label="Tools"><button id="move" aria-pressed="true">Move map</button><button id="line" aria-pressed="false">Draw a line</button><button id="spot" aria-pressed="false">Mark a spot</button><button id="list" disabled>Send</button></nav>
+<div id="say" role="status">Loading the map</div>
+<script type="module">
+/* Everything stays in this browser until its owner sends the link: the drawings are written into the part of the address after #, which browsers never send to a server. */
+const $ = id => document.getElementById(id), cv = $('map'), cx = cv.getContext('2d'), X0 = -1728, Z0 = -2048, W = 3456, H = 4608, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const KINDS = [['missing', 'Cat track missing', '#e0218a'], ['place', 'In the wrong place', '#e5480f'], ['groom', 'Groomed wrong', '#7a2be0'], ['name', 'Wrong name', '#0b7285'], ['other', 'Something else', '#b00020']], kind = k => KINDS.find(q => q[0] === k) || KINDS[4];
+const COL = { easy: '#1b8a3a', intermediate: '#1769d1', advanced: '#15181a', expert: '#15181a' }, store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private window */ } } };
+let map, pic, view = { x: 0, z: -500, s: .2 }, tool = 'move', marks = [], name = '', now = null, open = -1, guest = false, fit = .1;
+const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; }, px = (x, z) => [(x - view.x) * view.s + innerWidth / 2, (z - view.z) * view.s + innerHeight / 2], at = (u, v) => [(u - innerWidth / 2) / view.s + view.x, (v - innerHeight / 2) / view.s + view.z];
+// ---------- the link ----------
+const enc = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), dec = s => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))));
+const thin = (P, e = 2.5) => { if (P.length < 3) return P; const [a, b] = [P[0], P.at(-1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; let m = 0, k = 0; for (let i = 1; i < P.length - 1; i++) { const d = l < 1.01 ? Math.hypot(P[i][0] - a[0], P[i][1] - a[1]) : Math.abs((P[i][0] - a[0]) * dz - (P[i][1] - a[1]) * dx) / l; if (d > m) { m = d; k = i; } } return m > e ? [...thin(P.slice(0, k + 1), e).slice(0, -1), ...thin(P.slice(k), e)] : [a, b]; };
+const out = () => ({ v: 1, n: name.slice(0, 40), m: marks.map(q => [q.k, q.t.slice(0, 400), thin(q.p).map(([x, z]) => [Math.round(x), Math.round(z)])]) });
+/** Only what this page could have written itself is taken from a link. */
+const read = o => { if (o?.v !== 1 || !Array.isArray(o.m)) return null; return { n: String(o.n ?? '').slice(0, 40), m: o.m.slice(0, 60).map(q => ({ k: kind(q?.[0])[0], t: String(q?.[1] ?? '').slice(0, 400), p: (Array.isArray(q?.[2]) ? q[2] : []).slice(0, 2000).filter(a => Array.isArray(a) && a.length === 2 && a.every(Number.isFinite)).map(([x, z]) => [clamp(x, X0, X0 + W), clamp(z, Z0, Z0 + H)]) })).filter(q => q.p.length) }; };
+const link = () => location.href.split('#')[0] + '#d=' + enc(out()), save = () => { if (!guest) store.set('alpinebeta.fixes', JSON.stringify(out())); $('list').disabled = !marks.length; $('list').textContent = guest ? 'Drawings' : marks.length ? `Send ${marks.length}` : 'Send'; };
+// ---------- drawing ----------
+let due = false; const ask = () => { if (!due) { due = true; requestAnimationFrame(() => { due = false; paint(); }); } };
+function path(P) { cx.beginPath(); P.forEach((p, i) => cx[i ? 'lineTo' : 'moveTo'](...px(p[0], p[1]))); }
+function paint() {
+  const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } cx.setTransform(d, 0, 0, d, 0, 0); cx.fillStyle = '#dfe6ea'; cx.fillRect(0, 0, w, h); if (!map) return; cx.imageSmoothingQuality = 'high'; cx.drawImage(pic, ...px(X0, Z0), W * view.s, H * view.s); cx.lineJoin = cx.lineCap = 'round'; const s = view.s;
+  for (const r of map.runs) for (const P of [r.pts, ...r.more]) { path(P); cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = clamp(s * 9, 2.6, 7); cx.stroke(); cx.strokeStyle = COL[r.d] || '#15181a'; cx.lineWidth = clamp(s * 5, 1.3, 4); cx.stroke(); }
+  cx.setLineDash([7, 5]); for (const P of map.strips?.roads || []) { path(P); cx.strokeStyle = '#8a5a00'; cx.lineWidth = clamp(s * 6, 1.8, 4.5); cx.stroke(); } cx.setLineDash([]);
+  for (const l of map.lifts) { path(l.tw.map(t => [t[0], t[1]])); cx.strokeStyle = '#c21d1d'; cx.lineWidth = clamp(s * 4, 1.2, 3); cx.stroke(); }
+  const size = clamp(s * 22, 11, 16), put = []; cx.textAlign = 'center'; cx.textBaseline = 'middle'; const word = (t, x, z, col, f) => { const [u, v] = px(x, z); cx.font = `${f} ${size}px Overpass,Arial,sans-serif`; const b = cx.measureText(t).width / 2 + 4; if (u < -b || v < 0 || u > w + b || v > h || put.some(q => Math.abs(q[0] - u) < q[2] + b && Math.abs(q[1] - v) < size * 1.15)) return; put.push([u, v, b]); cx.lineWidth = 4; cx.strokeStyle = 'rgba(255,255,255,.92)'; cx.strokeText(t, u, v); cx.fillStyle = col; cx.fillText(t, u, v); };
+  for (const l of map.lifts) { const a = l.tw[0], b = l.tw.at(-1); word(l.name, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, '#a31212', 900); } if (s > .16) for (const r of [...map.runs].sort((a, b) => b.pts.length - a.pts.length)) { const p = r.pts[r.pts.length >> 1]; word(r.name, p[0], p[1], COL[r.d] || '#15181a', 800); }
+  [...marks, ...(now ? [now] : [])].forEach((q, i) => { const c = kind(q.k)[2]; if (q.p.length > 1) { path(q.p); cx.strokeStyle = '#fff'; cx.lineWidth = i === open ? 12 : 9; cx.stroke(); cx.strokeStyle = c; cx.lineWidth = i === open ? 7 : 5; cx.stroke(); } const [u, v] = px(...q.p[0]); cx.beginPath(); cx.arc(u, v, 13, 0, 7); cx.fillStyle = c; cx.fill(); cx.lineWidth = 3; cx.strokeStyle = '#fff'; cx.stroke(); cx.fillStyle = '#fff'; cx.font = '900 15px Overpass,Arial,sans-serif'; cx.fillText(i + 1, u, v + 1.5); });
+}
+const keep = () => { view.s = clamp(view.s, fit * .8, 4); view.x = clamp(view.x, X0, X0 + W); view.z = clamp(view.z, Z0, Z0 + H); ask(); }, zoom = (k, u = innerWidth / 2, v = innerHeight / 2) => { const [x, z] = at(u, v); view.s = clamp(view.s * k, fit * .8, 4); const [a, b] = at(u, v); view.x += x - a; view.z += z - b; keep(); };
+// ---------- fingers, pen, mouse ----------
+const down = new Map(); let pinch = null;
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); down.set(e.pointerId, [e.clientX, e.clientY]); if (down.size === 2) { now = null; const [a, b] = [...down.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; ask(); return; } if (down.size > 1 || guest || e.button > 0) return; if (tool === 'line') now = { k: 'missing', t: '', p: [at(e.clientX, e.clientY)] }; else if (tool === 'spot') { now = { k: 'place', t: '', p: [at(e.clientX, e.clientY)] }; } ask(); };
+cv.onpointermove = e => { const o = down.get(e.pointerId); if (!o) return; const n = [e.clientX, e.clientY]; down.set(e.pointerId, n); if (pinch && down.size === 2) { const [a, b] = [...down.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; view.x -= (m[0] - pinch.m[0]) / view.s; view.z -= (m[1] - pinch.m[1]) / view.s; zoom(d / (pinch.d || d), ...m); pinch = { d, m }; return; } if (pinch) return; if (now && tool === 'line') { for (const q of e.getCoalescedEvents?.() || [e]) { const p = at(q.clientX, q.clientY), l = now.p.at(-1); if (Math.hypot(p[0] - l[0], p[1] - l[1]) * view.s > 3) now.p.push(p); } ask(); } else if (!now) { view.x -= (n[0] - o[0]) / view.s; view.z -= (n[1] - o[1]) / view.s; keep(); } };
+const up = e => { const had = down.delete(e.pointerId); if (!down.size) pinch = null; if (!had || !now) return; const q = now; now = null; if (e.type === 'pointercancel' || tool === 'line' && q.p.length < 2) { ask(); return; } marks.push(q); pickTool('move'); edit(marks.length - 1); save(); }; cv.onpointerup = cv.onpointercancel = up;
+cv.onwheel = e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), e.clientX, e.clientY); }; $('zin').onclick = () => zoom(1.5); $('zout').onclick = () => zoom(1 / 1.5); addEventListener('resize', ask);
+const pickTool = t => { tool = t; for (const id of ['move', 'line', 'spot']) $(id).setAttribute('aria-pressed', id === t); cv.classList.toggle('draw', t !== 'move'); if (t !== 'move') shut(); }, shut = () => { $('sheet').hidden = true; open = -1; ask(); };
+for (const t of ['move', 'line', 'spot']) $(t).onclick = () => pickTool(t); addEventListener('keydown', e => { if (e.key === 'Escape') { shut(); pickTool('move'); } });
+// ---------- the sheet: one drawing, or all of them ----------
+function edit(i) {
+  const q = marks[i], box = $('sheet'); if (!q) return shut(); open = i; const note = el('textarea', { value: q.t, maxLength: 400, readOnly: guest, placeholder: 'For example: it starts at the lift hut and stays above the trees' }); note.oninput = () => { q.t = note.value; save(); };
+  const ks = el('div', { className: 'kinds' }); ks.setAttribute('role', 'group'); ks.setAttribute('aria-label', 'What is wrong'); for (const [k, t] of KINDS) { if (guest && k !== q.k) continue; const b = el('button', { textContent: t, type: 'button' }); b.setAttribute('aria-pressed', k === q.k); b.onclick = () => { if (guest) return; q.k = k; for (const c of ks.children) c.setAttribute('aria-pressed', c === b); save(); ask(); }; ks.append(b); }
+  const row = el('div', { className: 'row' }); if (guest) row.append(el('button', { textContent: 'All drawings', onclick: all })); else row.append(el('button', { textContent: 'Delete', onclick: () => { marks.splice(i, 1); save(); shut(); } }), el('button', { className: 'main', textContent: 'Done', onclick: shut })); box.replaceChildren(el('h2', { textContent: `Number ${i + 1}: what is wrong?` }), ks, el('label', {}, 'What do you know about it?', note), row); box.hidden = false; box.scrollTop = 0; ask();
+}
+function all() {
+  const box = $('sheet'), ol = el('ol'); open = -1; marks.forEach((q, i) => { const d = el('i'); d.style.background = kind(q.k)[2]; ol.append(el('li', {}, el('button', { onclick: () => { const m = q.p[q.p.length >> 1]; view.x = m[0]; view.z = m[1]; view.s = Math.max(view.s, .7); edit(i); } }, d, `${i + 1}. ${kind(q.k)[1]}${q.t ? ': ' + q.t.slice(0, 50) : ''}`))); });
+  if (guest) { box.replaceChildren(el('h2', { textContent: name ? `Drawn by ${name}` : 'Drawings' }), ol, el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Draw your own', onclick: () => { location.href = location.href.split('#')[0]; location.reload(); } }))); box.hidden = false; return ask(); }
+  const who = el('input', { value: name, maxLength: 40, autocomplete: 'off', placeholder: 'A first name or nickname is enough' }); who.oninput = () => { name = who.value; save(); }; const said = el('small', { textContent: 'The link holds your drawings, notes and that name, nothing else. Send it to whoever asked you.' }), copy = el('button', { className: 'main', textContent: 'Copy the link' }); said.setAttribute('role', 'status');
+  copy.onclick = async () => { const u = link(); try { await navigator.clipboard.writeText(u); copy.textContent = 'Copied'; said.textContent = 'Copied. Paste it into a message to whoever asked you.'; } catch { const t = el('textarea', { value: u, readOnly: true }); copy.replaceWith(t); t.select(); said.textContent = 'Copy this link and send it to whoever asked you.'; } };
+  const row = el('div', { className: 'row' }, copy); if (navigator.share) row.append(el('button', { textContent: 'Share', onclick: () => navigator.share({ title: 'Map fixes for the Alpine Meadows ski game', url: link() }).catch(() => {}) })); box.replaceChildren(el('h2', { textContent: 'Send your drawings' }), ol, el('label', {}, 'Your name, if you like', who), row, said); box.hidden = false; ask();
+}
+$('list').onclick = () => $('sheet').hidden || open >= 0 ? all() : shut();
+// ---------- start ----------
+const inLink = () => { const m = /[#&]d=([\w-]+)/.exec(location.hash); if (!m) return null; try { return read(dec(m[1])); } catch { return null; } }; addEventListener('hashchange', () => location.reload());
+try { const im = new Image(); const seen = new Promise((y, n) => { im.onload = y; im.onerror = n; }); im.src = 'data/draw.webp?v=1'; const [j] = await Promise.all([fetch('data/mountain.json?v=1', { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }), seen]); map = j; pic = im; const g = inLink(); let old = null; try { old = read(JSON.parse(store.get('alpinebeta.fixes') || 'null')); } catch { /* nothing kept */ } if (g) { guest = true; marks = g.m; name = g.n; for (const id of ['move', 'line', 'spot']) $(id).hidden = true; $('lead').textContent = 'These are somebody’s corrections. Tap one to see what they wrote.'; } else if (old) { marks = old.m; name = old.n; }
+  fit = Math.min(innerWidth / 2700, innerHeight / 3000); view.s = Math.max(fit, .17); if (guest && marks.length) { const P = marks.flatMap(q => q.p), a = [0, 1].map(k => Math.min(...P.map(p => p[k]))), b = [0, 1].map(k => Math.max(...P.map(p => p[k]))); view = { x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, s: clamp(Math.min(innerWidth / (b[0] - a[0] + 200), innerHeight / (b[1] - a[1] + 500)), fit, 1.5) }; all(); } save(); $('say').hidden = true; document.fonts?.ready.then(ask); window.fixes = { get marks() { return marks; }, link, view, at, px: (x, z) => px(x, z) }; ask();
+} catch { $('say').textContent = 'The map did not load. Check your connection and reload the page.'; }
+</script>
+</body>
+</html>
