@@ -67,6 +67,10 @@ Many school, work and guest networks block direct connections. Then your positio
 
 **Skis** on the home screen or in the pause menu switches between the all-mountain pair and powder skis: 141 mm wide at the nose, 116 under the boot and 131 at the tail, 185 cm long. Those are the measurements of a real freeride ski; the graphic is the game's own. They ride higher and faster in deep snow. On hard snow they are slower from edge to edge, turn wider and hold a little less. Friends see which pair you are on.
 
+## Fixing the map
+
+[draw.html](https://oak9948.github.io/alpine-meadows-ski/draw.html) is for people who know the hill: a map of every run, lift and cat track in the game to draw on, on a phone or a computer. Each drawing gets a reason and a note, and **Send** turns them all into a link. The drawings are written in the link itself, in the part after #, which browsers never send to a server.
+
 ## Bringing a dog
 
 Press **Pick a dog** on the home screen or in the pause menu. Four are ski patrol dogs in their vests: golden retriever, black Labrador, border collie and German shepherd. Five are pets: husky, corgi, Bernese mountain dog, dachshund, and Rooster, a black and white dog made after a real one.
