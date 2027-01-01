@@ -57,9 +57,11 @@ export const U = {
 export const LIGHT = `
 uniform vec3 uSun,uSunE,uSkyE,uGndE,uHaze,uHazeSun;uniform vec4 uHz;uniform float uTime;uniform sampler2D uBake;
 vec4 baked(vec2 p){vec2 u=(p+vec2(1728.,2048.))/vec2(3456.,4608.);if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)return vec4(1.);return texture2D(uBake,u);}
+// The picture is kept in 11, 11 and 10 bits: this spreads the rounding over neighbouring dots, so that no steps show in a smooth sky or slope.
+vec3 grain(vec3 c){return c*(1.+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*vec3(.0117,.0117,.0234));}
 vec3 haze(vec3 c,vec3 wp){vec3 v=wp-cameraPosition;float d=length(v);v/=max(d,.001);float a=(cameraPosition.y-1950.)/uHz.y,b=(wp.y-1950.)/uHz.y,k=abs(b-a)<.02?exp(-a):(exp(-a)-exp(-b))/(b-a);
  float od=d*uHz.x*clamp(k,0.,5.);if(uHz.z>0.){float lo=min(wp.y,cameraPosition.y),f=smoothstep(uHz.w+130.,uHz.w-60.,lo);od+=f*(1.-exp(-d*uHz.z))*1.6;}
- vec3 e=exp(-od*vec3(.70,.98,1.42));float g=max(dot(v,uSun),0.);return c*e+(uHaze+uHazeSun*(pow(g,5.)*.42+pow(g,36.)*.75))*(1.-e);}
+ vec3 e=exp(-od*vec3(.70,.98,1.42));float g=max(dot(v,uSun),0.);float g2=g*g,g4=g2*g2,g9=g4*g4*g,g18=g9*g9;return grain(c*e+(uHaze+uHazeSun*(g4*g*.42+g18*g18*.75))*(1.-e));}
 vec3 ambient(vec3 n){return mix(uGndE,uSkyE,.5+.5*n.y);}
 `;
 const SH = THREE.ShaderChunk;
@@ -117,4 +119,10 @@ export class Sun {
     const k = this.k = (this.k || 0) + 1, cut = !this.last || this.last.distanceTo(c) > 12; (this.last ??= V()).copy(c); this.l.forEach((l, i) => { l.shadow.autoUpdate = false; l.shadow.needsUpdate = cut || i === 0 || (i === 1 ? k % 2 === 0 : k % 5 === 1); }); const z = this.dir, x = V().crossVectors(Y, z).normalize(), y = V().crossVectors(z, x);
     this.l.forEach((l, i) => { if (!l.shadow.needsUpdate) return; const h = CASC[i], t = 2 * h / l.shadow.mapSize.x, p = c.clone().addScaledVector(fwd, h * (i ? .62 : .25)), a = Math.round(p.dot(x) / t) * t, b = Math.round(p.dot(y) / t) * t; l.target.position.copy(x).multiplyScalar(a).addScaledVector(y, b).addScaledVector(z, p.dot(z)); l.position.copy(l.target.position).addScaledVector(z, REACH[i]); l.target.updateMatrixWorld(); l.updateMatrixWorld(); });
   }
+}
+/** Draw only some stretches of a mesh's list of corners, without setting anything up again in between. pick(list, camera, the shadow's camera or nothing) writes
+ *  start, count, start, count... into the list and returns how many numbers it wrote. */
+export function stretches(m, pick) {
+  const L = [], g = m.geometry; let n = 0; const first = (cam, sc) => { n = pick(L, cam, sc); g.setDrawRange(n ? L[0] : 0, n ? L[1] : 0); }, rest = r => { if (n < 3) return; const gl = r.getContext(); for (let i = 2; i < n; i += 2) { gl.drawElements(gl.TRIANGLES, L[i + 1], gl.UNSIGNED_INT, L[i] * 4); r.info.update(L[i + 1], gl.TRIANGLES, 1); } };
+  m.onBeforeRender = (r, s, cam) => first(cam); m.onBeforeShadow = (r, o, cam, sc) => first(cam, sc); m.onAfterRender = m.onAfterShadow = rest;
 }

@@ -4,8 +4,10 @@ import { THREE, V, clamp, lerp, damp, rng, U } from './core.js';
 import { data, height, heightBase, normal, pointOn, rockAt, runAt, snowAt } from './terrain.js';
 import { Skier, PALETTES, Rig, troop } from './skier.js';
 import { near, lifts } from './runs.js';
+import { thinAt } from './fences.js';
 import { trees } from './forest.js';
 import { crew } from './stations.js';
+import { Lines } from './lines.js';
 const SN = {}, F = new THREE.Frustum(), M = new THREE.Matrix4(), S3 = new THREE.Sphere(), n1 = V(), f1 = V(), r1 = V(), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), Zax = V(0, 0, 1);
 export const frame = (g, p, h, up) => { f1.set(Math.sin(h), 0, -Math.cos(h)); f1.addScaledVector(up, -f1.dot(up)).normalize(); r1.crossVectors(f1, up).normalize(); g.position.copy(p); g.quaternion.setFromRotationMatrix(m4.makeBasis(r1, up, f1.negate())); };
 export class Crowd {
@@ -28,7 +30,7 @@ export class Crowd {
   }
   /** Somebody far behind joins in again near the skier, always out of sight. */
   move(o, c, cam) { for (let k = 0; k < 10; k++) { const [r, s] = this.spot(k < 8); if (s < 4 || s > r.length - 60) continue; const q = pointOn(r, s), d = Math.hypot(q.x - c.x, q.z - c.z), lane = this.side(r); if (d < 80 || d > 640 || this.seen(q.x, q.z, cam, 34, 4) || this.seen(q.x - q.dz * lane, q.z + q.dx * lane, cam, 34, 4) || this.all.some(p => p !== o && p.mode === 'ski' && Math.hypot(p.p.x - q.x, p.p.z - q.z) < 12)) continue; this.put(o, r, s, lane); return true; } return false; }
-  clear(x, z) { let ok = rockAt(x, z) < .3; if (ok) trees.each(x, z, 1.7, () => { ok = false; }); return ok; }
+  clear(x, z) { let ok = rockAt(x, z) < .3 && !thinAt(x, z); if (ok) trees.each(x, z, 1.7, () => { ok = false; }); return ok; }
   update(dt, cam, me, fx) {
     F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const c = me.p, t = this.t = (this.t || 0) + dt; const o0 = this.all[this.next = (this.next + 1) % this.all.length]; if (this.next % 24 === 0) this.around(c); if (o0.mode !== 'none' && o0.p.distanceTo(c) > (this.next % 5 ? 560 : 1500) && !this.seen(o0.p.x, o0.p.z, cam, 34)) this.move(o0, c, cam);
     for (const [i, o] of this.all.entries()) {
@@ -36,13 +38,13 @@ export class Crowd {
       const dc = o.p.distanceTo(cam.position), dm = o.p.distanceTo(c); o.tick++;
       if (o.down > 0) { o.down -= dt; o.v *= Math.exp(-dt * 2.5); if (o.down <= 0) o.v = 1; }
       else if (o.mode === 'ski') {
-        const r = o.run; let q = near(r, o.p.x, o.p.z); o.s = Math.max(o.s, q.s); if (o.s > r.length - 9) { const nx = r.next.filter(e => !e[0].lift || true).slice(0, 4), k = nx.length ? nx[Math.min(nx.length - 1, Math.floor(this.r() ** 1.6 * nx.length))] : null; if (k && !(r.lift && this.r() < .8)) { o.run = k[0]; o.s = k[1]; o.want = 0; } else { o.mode = 'line'; o.L = (r.lift && !r.lift.closed ? r.lift : null) || lifts.filter(l => l.seats && !l.closed).sort((a, b) => Math.hypot(a.bottom.x - o.p.x, a.bottom.z - o.p.z) - Math.hypot(b.bottom.x - o.p.x, b.bottom.z - o.p.z))[0]; o.slot = this.r(); o.wait = 6 + this.r() * 14; } continue; }
+        const r = o.run; let q = near(r, o.p.x, o.p.z); o.s = Math.max(o.s, q.s); if (o.s > r.length - 9) { const nx = r.next.filter(e => !e[0].lift || true).slice(0, 4), k = nx.length ? nx[Math.min(nx.length - 1, Math.floor(this.r() ** 1.6 * nx.length))] : null; if (k && !(r.lift && this.r() < .8)) { o.run = k[0]; o.s = k[1]; o.want = 0; } else { o.mode = 'line'; o.L = (r.lift && !r.lift.closed ? r.lift : null) || lifts.filter(l => l.seats && !l.closed).sort((a, b) => Math.hypot(a.bottom.x - o.p.x, a.bottom.z - o.p.z) - Math.hypot(b.bottom.x - o.p.x, b.bottom.z - o.p.z))[0]; o.leg = 0; o.turn = this.turn = (this.turn || 0) + 1; o.wait = 1 + this.r() * 5; } continue; }
         const look = 7 + o.v * .75, pt = pointOn(r, o.s + look), lim = Math.max(.5, r.w - 5); if ((o.tick & 15) === 0) { o.deep = 1 - .45 * clamp(snowAt(o.p.x, o.p.z, SN).loose / .5); /* powder slows them too */ const ck = l => this.clear(pt.x - pt.dz * l, pt.z + pt.dx * l); if (!ck(o.want)) for (const d of [2.5, -2.5, 5, -5, 8, -8, 12, -12]) if (ck(o.want + d)) { o.want += d; break; } for (const p of this.all) { const e = p !== o && p.mode === 'ski' ? Math.hypot(p.p.x - o.p.x, p.p.z - o.p.z) : 99; if (e < 6) { o.want += (p.lane > o.lane ? -1 : 1) * 2.2; break; } } if (dm < 16 && dm > .1) { const side = Math.sign((c.x - o.p.x) * -pt.dz + (c.z - o.p.z) * pt.dx) || 1; o.want -= side * 3; } for (const f of fx.others || []) { const dx = f.p.x - o.p.x, dz = f.p.z - o.p.z; if (f.here && dx * dx + dz * dz < 200) o.want -= (Math.sign(dx * -pt.dz + dz * pt.dx) || 1) * 3; } o.want = clamp(o.want, -lim, lim); }
         o.lane += clamp(o.want - o.lane, -3 * dt, 3 * dt); o.ph += o.v / o.per * 6.283 * dt; const sw = Math.sin(o.ph) * Math.min(o.amp, lim * .7), tx = pt.x - pt.dz * (o.lane + sw), tz = pt.z + pt.dx * (o.lane + sw), want = Math.atan2(tx - o.p.x, -(tz - o.p.z)); let dh = Math.atan2(Math.sin(want - o.h), Math.cos(want - o.h)); const turn = clamp(dh * 2.6, -1.5, 1.5); o.h += turn * dt;
         normal(o.p.x, o.p.z, n1, 1.2); const g = -(n1.x * Math.sin(o.h) - n1.z * Math.cos(o.h)) / n1.y * -1, vt = o.skill * clamp(4 + g * 20, 3, 12.5) * (o.deep ?? 1) * (dm < 9 && dm > 1 ? .8 : 1); o.v += (vt - o.v) * damp(.7, dt); o.lean += (clamp(turn * o.v / 9.81, -.75, .75) - o.lean) * damp(5, dt);
-      } else { // off to the lift line, then up
-        const L = o.L, b = L.bottom, d = b.d, a = 9 + o.slot * 13, sd = (o.slot * 7 % 1 - .5) * 5, load = o.wait <= 0, tx = b.x - d[0] * (load ? -3.4 : a) - d[1] * (load ? 1 : 0) * L.gauge + -d[1] * (load ? 0 : sd), tz = b.z - d[1] * (load ? -3.4 : a) + d[0] * (load ? 1 : 0) * L.gauge + d[0] * (load ? 0 : sd), ds = Math.hypot(tx - o.p.x, tz - o.p.z), want = ds > .8 ? Math.atan2(tx - o.p.x, -(tz - o.p.z)) : Math.atan2(d[0], -d[1]); const dh = Math.atan2(Math.sin(want - o.h), Math.cos(want - o.h)); o.h += clamp(dh * 3, -2, 2) * dt; o.v += (Math.min(6, ds * .7) * (Math.abs(dh) < 1.2 ? 1 : .3) - o.v) * damp(1.6, dt); o.lean *= Math.exp(-dt * 4); if (ds < 1.2) o.v *= Math.exp(-dt * 6); if (ds < 2) o.wait -= dt;
-        if (load && ds < 1.6 && fx.board(L, i)) { o.mode = 'none'; o.sk.group.visible = false; continue; } if (o.wait < -40) o.wait = 5;
+      } else { // off to the lift: round the lanes to the far end of the one for singles, up it, and on to a chair
+        const L = o.L, w = Lines.single(o, this.all, dt), ds = Math.hypot(w.x - o.p.x, w.z - o.p.z), want = ds > .6 ? Math.atan2(w.x - o.p.x, -(w.z - o.p.z)) : w.h, dh = Math.atan2(Math.sin(want - o.h), Math.cos(want - o.h)); o.h += clamp(dh * 3, -2.4, 2.4) * dt; o.v += (Math.min(w.v, ds * .9) * (Math.abs(dh) < 1.2 ? 1 : .3) - o.v) * damp(1.9, dt); o.lean *= Math.exp(-dt * 4); if (ds < .5) o.v *= Math.exp(-dt * 7);
+        if (o.leg === 2 && ds < 1.6 && fx.board(L, i)) { o.mode = 'none'; o.sk.group.visible = false; continue; }
       }
       o.p.x += Math.sin(o.h) * o.v * dt; o.p.z -= Math.cos(o.h) * o.v * dt; o.p.y = height(o.p.x, o.p.z); o.sk.group.visible = true;
       if (dm < .85 && me.down <= 0 && o.down <= 0 && Math.abs(me.speed - 0) + o.v > 3.5) { me.fall('Ran into another skier'); o.down = 3; }
@@ -51,13 +53,18 @@ export class Crowd {
     }
   }
 }
-/** People standing about: in the lift lines and on the lodge and Chalet decks. */
+/** People standing about: in the lift lines, on the lodge and Chalet decks, and the lift operators. */
 export class Standing {
   constructor(scene) {
-    const r = rng(6), at = []; for (const L of lifts) if (L.seats) { const n = { 'Summit Six': 22, Roundhouse: 16, 'Treeline Cirque': 18, 'Sherwood Express': 12, Scott: 11, Lakeview: 7, 'Alpine Bowl': 6, Yellow: 4, Kangaroo: 6, Meadow: 7, Subway: 5 }[L.name] || 4, b = L.bottom, d = b.d; for (let i = 0; i < n; i++) { const row = Math.floor(i / 3), a = (L.S.det ? 7.8 : 7.4) + row * 2.1 + r() * .4, s = (i % 3 - 1) * 1.35 + (r() - .5) * .3 - (L.S.det ? 0 : 1.2); at.push([b.x - d[0] * a - d[1] * s, b.z - d[1] * a + d[0] * s, Math.atan2(d[0], -d[1]) + (r() - .5) * .35, 1, L]); } }
-    for (let i = 0; i < 46; i++) { const chalet = i < 16; at.push(chalet ? [202 + r() * 12, -557 + r() * 24, r() * 6.28, 0] : [-85 + r() * 62, -1072 + r() * 17, r() * 6.28, 0]); }
-    const COAT = ['#a8242a', '#1c2126', '#eceae2', '#1f242b', '#1c2126', '#e9e6de', '#d8481f', '#2a2e33', '#1a1d22']; for (const [x, z, h, L] of crew) at.push([x, z, h, 2, L]); // lift operators, in the same red jacket
-    this.sets = Array.from({ length: 9 }, (_, k) => { const rig = new Rig(), foot = k >= 5, L = at.filter((a, i) => (a[3] === 2 ? 8 : a[3] ? i % 5 : 5 + i % 3) === k).map(([x, z, h, , lift]) => { q4.setFromAxisAngle(V(0, 1, 0), -h); return { x, z, lift, m: new THREE.Matrix4().compose(V(x, heightBase(x, z) + (foot ? -.03 : 0), z), q4, V(1, 1, 1).multiplyScalar(.93 + r() * .1)) }; }); return { t: troop(scene, rig, k === 8 ? COAT : PALETTES[(k * 3 + 1) % 10], L.length, foot ? 2 : 0), rig, L, k }; }); this.at = at; this.t = 0;
+    const r = rng(6), at = []; for (let i = 0; i < 46; i++) { const chalet = i < 16; at.push(chalet ? [202 + r() * 12, -557 + r() * 24, r() * 6.28, 0] : [-85 + r() * 62, -1072 + r() * 17, r() * 6.28, 0]); }
+    const COAT = ['#a8242a', '#1c2126', '#eceae2', '#1f242b', '#1c2126', '#e9e6de', '#d8481f', '#2a2e33', '#1a1d22']; for (const [x, z, h, L] of crew) at.push([x, z, h, 1, L]); // lift operators, in the same red jacket
+    this.sets = Array.from({ length: 4 }, (_, k) => { const rig = new Rig(), L = at.filter((a, i) => (a[3] ? 3 : i % 3) === k).map(([x, z, h, , lift]) => { q4.setFromAxisAngle(V(0, 1, 0), -h); return { x, z, lift, m: new THREE.Matrix4().compose(V(x, heightBase(x, z) - .03, z), q4, V(1, 1, 1).multiplyScalar(.93 + r() * .1)) }; }); return { t: troop(scene, rig, k === 3 ? COAT : PALETTES[(k * 3 + 6) % 10], L.length, 2), rig, L, k: k + 5 }; }); this.at = at; this.t = this.n = 0;
+    this.line = [3, 1, 6, 7, 2, 9].map(p => { const rig = new Rig(); return { rig, t: troop(scene, rig, PALETTES[p], 96) }; }); /* the jackets that ride the chairs, so whoever gets on looks the same once seated */ this.was = V(1e9);
   }
-  update(dt, cam) { this.t += dt; this.i = ((this.i || 0) + 1) % this.sets.length; const s = this.sets[this.i], k = s.k; s.rig.pose({ crouch: .03 + .03 * Math.sin(this.t * .7 + k), lean: Math.sin(this.t * .45 + k * 2) * .05, look: Math.sin(this.t * .33 + k * 1.7) * .7, counter: Math.sin(this.t * .27 + k) * .15, time: this.t * .5 + k * 5 }, dt * 8); s.t.begin(); for (const p of s.L) { const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z); if (d < 900 && !p.lift?.closed) s.t.add(p.m, d); } s.t.end(); }
+  pose(s, k, dt, push = 0) { s.rig.pose({ crouch: .03 + .03 * Math.sin(this.t * .7 + k), lean: Math.sin(this.t * .45 + k * 2) * .05, look: Math.sin(this.t * .33 + k * 1.7) * .7, counter: Math.sin(this.t * .27 + k) * .15, push, time: this.t * .5 + k * 5 }, dt); }
+  update(dt, cam) {
+    this.t += dt; const n = this.n++, s = this.sets[n % this.sets.length]; this.pose(s, s.k, dt * 4); s.t.begin(); for (const p of s.L) { const d = Math.hypot(p.x - cam.position.x, p.z - cam.position.z); if (d < 900 && !p.lift?.closed) s.t.add(p.m, d); } s.t.end();
+    const on = !!Lines.q, L = this.line, cut = this.was.distanceTo(cam.position) > 30; this.was.copy(cam.position); if (on) L.forEach((s, k) => this.pose(s, k, dt, Lines.q.move > .01 ? (this.t * .8 + k * .17) % 1 * Lines.q.move + 1e-3 : 0)); else this.pose(L[n % 6], n % 6, dt * 6); if (!on && !cut && n % 6) return; // while you stand in line they move with every picture, otherwise hardly anything changes
+    for (const s of L) s.t.begin(); Lines.folk(cam, (k, m, d) => L[k].t.add(m, d), cut); for (const s of L) s.t.end();
+  }
 }

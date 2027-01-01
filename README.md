@@ -29,14 +29,26 @@ A card with the basics opens the first time you go skiing. **How to ski** on the
 
 A gamepad works too.
 
-**Picture**, in the pause menu, is on Automatic. That draws about as many dots as you can tell apart while moving, at most 60 pictures a second, and fewer dots if your laptop cannot keep up. Full sharpness draws every dot your screen has. Battery saver halves the pictures and the dots. Paused, or with the trail map open, the game draws nothing until you touch something.
+**Picture**, in the pause menu, is on Automatic. That draws about as many dots as you can tell apart while moving, at most 60 pictures a second, and fewer dots if your laptop cannot keep up. Your browser stretches that picture over the screen. Full sharpness draws every dot your screen has. Battery saver halves the pictures and the dots. Paused, or with the trail map open, the game draws nothing until you touch something.
 
 - **Speed:** air resistance and friction under your skis hold you back, and every turn costs speed. On a 15-degree groomer you settle at about 43 mph in a tuck, 37 standing and 26 in steady turns. Knee-deep powder on the same slope holds you to about half that. Wet snow is slower than dry, and ice is quicker.
 - **Powder:** go slowly and you sink to the knee; pick up speed and your skis float.
 - **Tree wells:** the snow is hollow round the trunks. Drift in slowly and you are stuck until you climb out.
 - **Rocks:** low rock slows and shakes you, and you may ride it out if you stay straight. Cliffs, boulders, trees and towers stop you.
+- **Ropes and bamboo:** they are thin. Ski through one and it slows you and falls over. Signs on real posts stop you.
 - **Crashes:** a slip stops within a few metres. A hard one takes your skis and poles, and you get them back once you are up.
+- **Groomed runs:** the corduroy is fresh at first chair and worn by the afternoon. Each pass of the snowcat is five metres wide, with a seam between passes and a low ridge along the edge.
+- **Cornices and wind lips:** they are real ground. Ski up to the edge, drop off and land below. Every run has a way through without one.
 - **Parks:** jumps, boxes and rails at Tiegel Terrain Park and the Shreadows. Spins and air time are counted.
+
+## Lift lines
+
+Each chair shows its minutes in line: where you pick one, on its **Ride** button and on the trail map. Press Ride and you stand at the back of that line. Three seconds stand for a real minute, 25 seconds at the most, and **Skip the line** (or Enter, or Esc) takes you straight to the chair. **Lift lines** in the pause menu skips them always.
+
+- **Live:** while you ski today's hill and the lifts are turning, the minutes come from the resort's own public feed, read by your browser every two minutes. One line above the chairs says that they are live and how old they are.
+- **Typical:** at night, with a pasted or older report, on a forecast day, or when the resort gives no times, you see what is usual instead, and the same line says so.
+
+Typical waits start from each chair's usual wait late on a quiet weekday morning. Weekends and holidays make it about twice as long, every closed chair adds 30 percent, ten inches of new snow add up to 60 percent and triple the line at Scott, and after lunch the lines get shorter. That was fitted to some 1,450 readings of the feed from 27 December 2025 to 9 January 2026, and it is right to within a factor of two in seven of ten recorded hours. No ordinary weekend is among those readings, and none for Alpine Bowl, Yellow or Meadow, so those are estimates.
 
 ## Skiing with friends
 
@@ -52,6 +64,16 @@ There is no game server. Free public networks introduce your browsers to each ot
 
 Many school, work and guest networks block direct connections. Then your positions go by way of public message boards (MQTT brokers) instead, encrypted with your code, and you see each other up to half a second late. If two of you cannot reach each other but a third can reach both, the third one's game passes things on.
 
+## Bringing a dog
+
+Press **Pick a dog** on the home screen or in the pause menu. Four are ski patrol dogs in their vests: golden retriever, black Labrador, border collie and German shepherd. Four are pets: husky, corgi, Bernese mountain dog and dachshund.
+
+- Your dog runs beside you, goes round trees and rocks, and sits down when you stop. In goggle view it runs ahead, where you can see it.
+- If you fall, it comes to you. Patrol dogs then look for the skis and poles you lost.
+- On a chairlift it takes the seat beside you.
+- The corgi and the dachshund get into your backpack once you are faster than they can run, and out again when you slow down.
+- In a group, everybody sees everybody's dog.
+
 ## Feeding it a snow report
 
 Press **Paste a report** and paste the whole [OpenSnow page for Palisades Tahoe](https://opensnow.com/location/palisadestahoe/snow-report), the resort's report, or a line of your own such as "12 inches new, 80 inch base, 25 degrees and sunny". You see what was understood and can correct it. The game then changes:
@@ -60,8 +82,10 @@ Press **Paste a report** and paste the whole [OpenSnow page for Palisades Tahoe]
 - how much snow the trees hold, and which side of them is plastered
 - powder, packed snow, ice, slush or spring corn, and how each one skis
 - which runs are groomed, and how much has fallen on them since
+- how big the cornices are, which way they face and how far they hang out
 - which chairs run, how busy it is, the wind, the cloud and the light
-- the notices patrol hangs under each board: deep snow, thin cover, avalanche work
+- what patrol puts out: rope across closed runs, gates to the bowls you hike to, slow zones, crossed bamboo over rock on the groomers, and plates that say what is open
+- how the last storm left the signs and towers, how high the snow banks are, and which way the wind socks point
 
 The switch on the card turns the report off. You then get good mid-winter snow with every chair running, and pick the sky yourself. Switch it back on and your report is still there.
 
@@ -76,21 +100,29 @@ The game starts with the resort's report for 31 December 2026. Once that is more
 | Ground | USGS 3DEP one-metre elevation model, checked against the 2022 laser survey (middle error 7 cm) |
 | Trees and bushes | Found one by one in the same laser survey, each at its real place and height |
 | Where snow lies | 248 clear Sentinel-2 satellite passes from 2017 to 2026, each matched to the snow depth measured that day |
+| Groomed strips | The mark that a snowcat leaves on the snow, measured on 88 Sentinel-2 passes in dry spells from 2018 to 2026, and the resort's own list |
+| Cornices | Crest lines worked out from the laser ground. Their growth is fitted to one cornice on eleven dates from 2023 to 2026, seen by the resort's summit camera at a known snow depth |
 | Lifts | Tower positions from OpenStreetMap, tower heights from the laser points. Each high-speed station has its measured length and place, with shapes and colours from aerial photographs |
 | Run names and ratings | The resort's own list and trail maps |
 | Run lines | OpenStreetMap, and the survey drawing in the resort's 2015 master plan |
 | Lodges and buildings | OpenStreetMap outlines, roof shapes from the laser points |
-| Signs, towers, fences, snow textures | The resort's summit camera and people's ski videos. They were only looked at; nothing from them is in the game |
+| Signs, towers, fences, snow textures | The resort's summit camera and blog, people's ski videos, and the photo reports on remontees-mecaniques.net, liftblog.com and unofficialalpine.com. They were only looked at; nothing from them is in the game |
 | Peaks and Lake Tahoe | Sentinel-2 pictures from 17 March 2023 and 16 December 2026, and Mapzen terrain tiles |
 
 ### What is not exact
 
 - **How much ground shows.** On 27 satellite pictures kept back for checking, the game was right to within a quarter of each ten-metre square in 90% of the open ground. The misses are mostly light dustings.
 - **Wind and drifts.** Where new snow blows to is worked out from the wind and the shape of the hill, not measured.
+- **Groomed strips.** In the open they are measured to about five metres. Between trees a satellite cannot see them, so they fill the gap the trees leave. Robin Hood, Scotty's Beam, Winter Road, Ray's Rut, Wolverine Bowl and D-8 are groomed only when the report names them, because most of the time they are not. Every pass follows the run's middle line; real drivers also turn and cross.
+- **Cornices.** Measured: the crests, and the height of the wall between Wolverine and Beaver Bowls, 1 to 3 metres with 4 feet of snow and 4 to 7 with 9 feet. Worked out: every other cornice, from how sharply the ground drops, the winter's southwest storms, and today's wind and new snow. A guess: how fast a northeast wind wears them down, and where bombs and slides have left gaps. Lips that skiers build beside cat roads, and drifts behind single trees, are left out.
 - **The parks.** Tiegel Terrain Park is Alpine's park in the resort's 2024 updates, and the Shreadows was the expert park on Kangaroo years ago. The resort listed neither as open on 31 December 2026, and where each jump and rail stands is my own layout.
+- **Signs.** The boards at the top of Summit Six, Sherwood Express, Treeline Cirque and Scott, at the end of Wolverine Bowl and on Return Road carry what photographs from 2023 to 2026 show, as far as they can be read. At the other forks the look is right, but which planks hang there is my guess. Every run has a sign here; on the hill some do not.
+- **Ropes, gates and banners.** A typical layout for a day like the one in the report, not a record of what stands there. Which runs are closed is worked out from the new snow, the wind, the depth and how hard the snow is. Patrol decides on the day, so never take it from here.
+- **Avalanche masts.** Five went up in summer 2026. Three are here, and only the two above Idiot's Delight were seen in a photograph. Snow cats and snow guns stand in likely places.
 - **Around the lifts.** The operators, signs, shovels and snowmobiles at each station are typical ones, not a record of what stands there.
 - **Room for the chairs.** So that no chair drags through snow or brushes anything, a few chairlift towers stand up to 1.5 metres taller than surveyed, trees that reach into a line are limbed, and the snow under it is dug out where it gets too deep. Two buildings beside the chairs are trimmed or moved over by a metre or so. The gondola has one tower fewer and three that are 9 to 15 metres taller, because its mapped line runs across buildings.
 - **Speeds.** They follow published measurements of ski friction and air drag, for one skier of 82 kg with gear. Ski length, wax and clothing make no difference here.
+- **Dogs** run a little too fast. A real one reaches about 28 mph; here the big ones find up to a third more when you outrun them, so that they stay with you.
 - **Easy Return Road** is on the resort's list, but no map shows where it goes, so it is left out.
 - These lines are placed by eye from the painted trail map: Chute That Seldom Slides, CK Bench, Grouse Saddle, Big Bend Keyhole, Sherwood Creek, Nottingham's Notch and Kangaroo Ridge.
 
@@ -106,17 +138,24 @@ python3 -m http.server --directory docs
 
 Then open http://localhost:8000. Opening `index.html` as a file will not work. After a change, raise the `v=` number throughout `index.html` so browsers fetch the new files.
 
+Every draw costs about the same however small the thing is, so put things together: `Parts.split` adds to one mesh for everything built, and every sign made with `board` and put under `signs.root` joins one mesh once you are 34 metres away. `t.costTest()` tells you if a change made the picture heavier.
+
 | File in `docs/js/` | |
 | --- | --- |
 | `report.js`, `reportui.js` | Reads snow reports and sensors, and works out the state of the snow at every height |
 | `terrain.js` | Ground, snow, rock and grooming. The game and the picture read the same data, so the rock you see is the rock you hit |
+| `lips.js` | Cornices and wind lips, grown from the report |
 | `forest.js`, `brush.js` | Trees and bushes: modelled up close, pictures of the same models further away |
 | `physics.js`, `gear.js` | Skiing and falling, at 120 steps a second, with air resistance, ski friction and the push of loose snow, and skis and poles that come off |
 | `skier.js`, `people.js` | The figure, and everyone else on the hill |
+| `lines.js` | Waits at the lifts, live or typical, and standing in line |
 | `lifts.js`, `stations.js`, `village.js`, `landmarks.js`, `parks.js`, `parts.js` | Lifts and their stations, lodges, boulders, signs, towers and jumps |
+| `signs.js`, `fences.js`, `winter.js` | Run signs and where they point; ropes, gates, banners and bamboo for the day, and how they go down; snow banks, icicles, wind socks, snow cats |
 | `runs.js`, `map.js` | How runs and lifts connect, and the trail map |
+| `dogs.js`, `dog.js`, `dogpack.js` | The menu and whose dog is whose; one dog's figure, gaits and behaviour; the backpack for small ones. Nothing of it is fetched until somebody picks a dog |
 | `friends.js`, `link.js` | Skiing with friends: who is in the group, whose snow it is and where everybody is; how the browsers find each other |
 | `sky.js`, `snowfx.js`, `audio.js`, `core.js` | Light and weather, tracks and spray, sound, shared code |
+| `hills.js` | What the camera can see. Woods, towers and buildings behind a hill are not drawn |
 | `main.js` | Screens, camera and controls |
 
 Tests run in the browser console:
@@ -129,18 +168,23 @@ t.screenTest()           // every button on every screen in sight, at this windo
 t.lessonTest()           // the how-to-ski card: opens once by itself, fits, and shows the keys you press
 t.speedTest()            // the speed you settle at on groomed snow, packed snow and powder, by slope
 t.liftTest()             // a chair round every lift: nothing in its way, and the same people from bottom to top
+await t.lineTest()       // waits read right, live and typical kept apart, and standing in line at every lift
+await t.lipTest()        // cornices: size and side for four kinds of weather, clear of runs and chairs, every tall one can be dropped, drawn as it is hit
 t.rockTest()             // skis over rock at speed: it must always be felt
 t.crashTest()            // how far each fall slides
 t.powderTest()           // how deep the skis ride at each speed
 t.wellTest()             // into a tree well and out again
 await t.parkTest()       // every jump, box and rail
 await t.wristTest()      // no wrist bends or turns further, or faster, than a real one
+await t.dogTest()        // a dog stays with you, off trees and out of the ground, sits, rides the chair and the pack
 await t.friendsTest()    // four in a group and a fifth refused, late and lost messages, sharing a chair, leaving
 await t.friendsTest({ over: ['board0'] })   // the same, by way of a real message board
+await t.signTest()       // signs point down the right run; nothing floats, is buried or stands in the way; the same report, the same ropes
 t.solidTest()            // trees, towers, boulders, signs, buildings
 t.people('Weasel Run')   // nobody may vanish while you can see them
 t.speed('Weasel Run')    // milliseconds per frame
 t.paceTest()             // how many pictures a second on each screen, from 60 to 240 Hz displays
+t.costTest()             // draws, triangles, passes and milliseconds for a picture from three places; fails if they grow past the limits
 r = await import('./test-reports.js')
 r.check()                // thirteen ways of writing a snow report
 ```
@@ -153,6 +197,7 @@ r.check()                // thirteen ways of writing a snow report
 - `docs/data/mountain.json` is drawn partly from OpenStreetMap, © OpenStreetMap contributors, available under the [Open Database License](https://www.openstreetmap.org/copyright).
 - Snow cover, ground colour and winter surroundings: contains modified Copernicus Sentinel data 2017 to 2026.
 - Snow depth: USDA Natural Resources Conservation Service. Weather: [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
+- Lift waits: the public feed of Palisades Tahoe. Typical waits were fitted to readings of it kept by [Ski Run Scraper](https://github.com/jacobschulman/ski-run-scraper).
 - Distant heights: [Mapzen terrain tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 - Online play uses [Trystero](https://github.com/dmotz/trystero) (MIT), which meets through public MQTT brokers and Nostr relays.
 - Drawn with [Three.js](https://threejs.org/). Lettering is [Overpass](https://overpassfont.org/).

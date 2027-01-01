@@ -35,7 +35,7 @@ export function makeSky() {
         vec3 q3=texture2D(uCl,(v.xz/(y+.10)*1.15+uTime*.0018-clAt)/24.+.5).rgb;if(v.y>.012&&cloud>.01){float a=q3.r,lift=(q3.g-.5)*.5,hi=q3.b;
           float k=smoothstep(.74-cloud*.46,1.02-cloud*.34,a),w=smoothstep(.52,.86,hi)*.32*(1.-cloud);vec3 lit=uSunE*(.42+clamp(lift*4.,-.32,.5))+top*.9+hor*.35;if(cloud>.95)lit=hor*(.80+.42*a);
           c=mix(c,lit*.95,w*smoothstep(.03,.25,v.y));c=mix(c,lit,k*smoothstep(.012,.17,v.y)*(cloud>.95?.75:.9));}
-        gl_FragColor=vec4(c,1.);}` })); m.frustumCulled = false; m.renderOrder = 3; m.u = u;
+        c*=1.+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*vec3(.0117,.0117,.0234);gl_FragColor=vec4(c,1.);}` })); m.frustumCulled = false; m.renderOrder = 3; m.u = u;
   // The clouds only drift, so their shapes are painted once on a sheet and the sheet is moved: how thick they are, how the sun lights them, and the high wisps.
   const n = 2048, rt = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }), s = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); rt.texture.anisotropy = 4; u.uCl.value = rt.texture;
   const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uSun: U.uSun, clAt: u.clAt }, vertexShader: 'varying vec2 w;void main(){w=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `varying vec2 w;uniform vec3 uSun;uniform float clAt;${NOISE}
@@ -91,7 +91,7 @@ export class Post {
   }
   size(w, h) {
     if (this.w === w && this.h === h) return; this.w = w; this.h = h; this.main?.dispose(); this.b?.forEach(x => x.forEach(t => t.dispose())); const o = { type: THREE.HalfFloatType, depthBuffer: false };
-    this.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: this.samples }); this.b = []; let a = w, b = h; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.b.push([new THREE.WebGLRenderTarget(a, b, o), new THREE.WebGLRenderTarget(a, b, o)]); }
+    this.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBFormat, internalFormat: 'R11F_G11F_B10F' /* half the size of four half floats; grain() in core.js hides the rounding */, samples: this.samples, resolveDepthBuffer: false /* nobody reads the depth afterwards */ }); this.b = []; let a = w, b = h; for (let i = 0; i < 6; i++) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); this.b.push([new THREE.WebGLRenderTarget(a, b, o), new THREE.WebGLRenderTarget(a, b, o)]); }
   }
   pass(m, to) { this.q.material = m; this.R.setRenderTarget(to); this.R.render(this.s, this.cam); }
   render(scene, cam) {

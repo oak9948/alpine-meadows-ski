@@ -17,6 +17,9 @@ World units are metres: x = (longitude + 120.2375) × 86435, east; z = (39.1545 
    - `stac.py` lists every Sentinel-2 pass and `scl.py` keeps the ones that are clear over the ski area. `sensors.py` gets the snow depth measured each day. `pick.py` chooses 248 passes at every depth and `get.py` downloads them.
    - `cover.py` and `need1.py` turn those into a curve for every ten metres: how much ground still shows at each depth. `needmap.py` adds the shape of the ground from the laser at 1.5 metres, and `needmap2.py` scales it to agree with the satellites and tests it on passes that were held back.
    - `drift.py` finds where snow lasts longest. `surface.py` makes the snow surface for a thin and a deep winter. `brush.py` finds bushes and little trees.
+   - `groomdays.py`, `groomget.py`, `groomlit.py` and `groomsat.py` measure where the cats drive, from 88 passes in dry spells. `groom.py OUT` turns that and the run lines into strips of five-metre passes: it writes `mask.bin` and moves the lines in `mountain.json`. Run it last.
+   - `lipbreak.py`, `liplines.py` and `lips.py OUT` find the crests where wind lips can hang, join them into lines and write `lips.bin`: how far the ground drops beyond each point, and the tallest lip that may stand there.
    - `needpack.py` and the `p_*.py` files write `need.webp`, `mask.bin`, `lift.bin`, `ground.webp`, `brush.bin`, `midthin.webp` and `farthin.webp`. `far2.py` gets the thin-snow picture of the surroundings.
 5. **`tex/`** paints the textures: `snow.py` (chop, crumb, wind, worn), `rock.py` (rock, soil), `bough.py` (fir, pine) with `join.py`, and `bark.py OUT`. `ship.py` saves the snow and rock ones.
 6. **`body/bake.py OUT`** sculpts the skier.
+7. **`dog/bake.py OUT [breed ...]`** sculpts the dogs: one anatomy and eight breeds, each with its own build and hair.

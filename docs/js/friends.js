@@ -5,6 +5,7 @@ import { Skier, PALETTES } from './skier.js';
 import { chairFrame } from './lifts.js';
 import { SKY_WORDS, SURFACE_WORDS, WINDS } from './report.js';
 import { Link, PLACES, newCode, tidyCode, isCode } from './link.js';
+import { Dogs, dogNumber } from './dogs.js';
 const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const VERSION = 1, POSE = ['crouch', 'lean', 'edge', 'tuck', 'wedge', 'push', 'lie', 'look', 'counter', 'flail', 'brake', 'slide'], SIZE = 64, rateOf = L => clamp(L.upT / 62, 1, 5), turn = (d, lap) => d - Math.round(d / lap) * lap, clockNow = () => Friends.clock();
 const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, 14) || 'Skier';
@@ -39,7 +40,7 @@ const stamp = () => { let h = 2166136261; for (const c of JSON.stringify(cleanHi
 const pv = V(), fv = V(), m4 = new THREE.Matrix4();
 class Friend {
   constructor(q) { this.q = q; this.buf = []; this.heard = this.since = clockNow(); this.sk = new Skier(X.scene, { pal: PALETTES[1], level: 0 }); this.sk.group.visible = false; this.tr = [{}, {}]; this.p = this.sk.group.position; this.body = { p: V(), v: V(), speed: 0, h: 0, edge: 0, brake: 0, slide: 0, soft: 0, ice: 0 }; this.at = { loose: 0, cat: 0, ice: 0, wet: 0, scour: 0 }; this.slot = Math.random() * 9; const t = this.tag = el('div', 'tag'); t.append(el('i'), el('b'), el('span')); t.hidden = true; $('tags').append(t); this.know(q.card); }
-  know(c) { this.name = cleanName(c.name); this.jacket = Math.floor(num(c.jacket, 0, PALETTES.length - 1) || 0); this.rank = num(c.rank, 0, 1e6) ?? 1e6; this.fresh = !!c.fresh; this.version = c.v; this.snow = word(c.snow, 12); this.colour = PALETTES[this.jacket][0]; this.sk.recolor(PALETTES[this.jacket]); this.tag.children[0].style.background = this.colour; this.tag.children[1].textContent = this.name; }
+  know(c) { this.name = cleanName(c.name); this.jacket = Math.floor(num(c.jacket, 0, PALETTES.length - 1) || 0); this.rank = num(c.rank, 0, 1e6) ?? 1e6; this.fresh = !!c.fresh; this.version = c.v; this.snow = word(c.snow, 12); this.dog = dogNumber(c.dog); this.colour = PALETTES[this.jacket][0]; this.sk.recolor(PALETTES[this.jacket]); this.tag.children[0].style.background = this.colour; this.tag.children[1].textContent = this.name; }
   take(b) {
     const s = unpack(b); if (!s) return; const now = this.heard = clockNow(), d = now - s.t; this.off = this.off === undefined || d < this.off || d > this.off + 4000 ? d : this.off + (d - this.off) * .004; this.jit = (this.jit || 0) * .95 + Math.min(400, d - this.off) * .05;
     const last = this.buf.at(-1); if (last && s.t <= last.t && last.t - s.t < 4000) return; if (last) this.gap = (this.gap || 50) * .9 + clamp(s.t - last.t, 16, 400) * .1; /* how often they report: less often by the detour */ if (last && s.t < last.t) this.buf.length = 0; this.buf.push(s); if (this.buf.length > 24) this.buf.shift();
@@ -66,7 +67,7 @@ class Friend {
     const side = out ? (back ? right : x > w / 2) ? 'r' : 'l' : ''; if (out) { x = side === 'r' ? w - 12 : 12; y = h * .42; } y = clamp(y, 74, h - 30); for (let i = 0; i < used.length; i++) if (Math.abs(used[i][0] - x) < 130 && Math.abs(used[i][1] - y) < 32) { y = used[i][1] + (out ? 34 : -34); i = -1; if (used.length > 8 || y < 0 || y > h) break; } used.push([x, y]);
     const txt = [s.phase === 1 ? 'paused' : '', d > 18 || out ? X.feet(d) : ''].filter(Boolean).join(', '); if (t.dataset.side !== side) t.dataset.side = side; if (this.txt !== txt) { this.txt = txt; t.children[2].textContent = txt; } t.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(${side === 'r' ? '-100%' : side === 'l' ? '0' : '-50%'},-100%)`;
   }
-  get where() { const s = this.buf.at(-1); if (this.fresh || !s) return 'Joining'; if (clockNow() - this.heard > 5000) return 'Out of reach for now'; const L = s.riding && X.lifts[s.lift], r = G.data.runs[s.run]; return L ? 'Riding ' + L.name : s.phase === 1 ? 'Paused' + (r ? ' on ' + r.name : '') : s.phase === 2 ? 'Choosing a run' : r ? 'On ' + r.name : 'Off piste'; }
+  get where() { const s = this.buf.at(-1); if (this.fresh || !s) return 'Joining'; if (clockNow() - this.heard > 5000) return 'Out of reach for now'; const L = s.riding && X.lifts[s.lift], r = G.data.runs[s.run], W = !L && X.lifts.find(l => { const q = l.lanes, d = l.bottom?.d; if (!q?.deep || !d) return false; const x = s.p.x - l.bottom.x, z = s.p.z - l.bottom.z, a = -x * d[0] - z * d[1], o = z * d[0] - x * d[1]; return a > -1 && a < q.tail + 2 && o > q.left - .6 && o < q.right + .6; }); return L ? 'Riding ' + L.name : W && !s.phase ? 'In line for ' + W.name : s.phase === 1 ? 'Paused' + (r ? ' on ' + r.name : '') : s.phase === 2 ? 'Choosing a run' : r ? 'On ' + r.name : 'Off piste'; }
   gone() { const m = this.sk.mesh; X.scene.remove(this.sk.group); m.material.dispose(); m.customDepthMaterial.dispose(); this.tag.remove(); }
 }
 
@@ -74,7 +75,7 @@ class Friend {
 let X, link = null, own = null, sent = 0, drawn = 0, last = null, led, beat = 0, tick = 0, asked = '', blocked = false; const ZERO = V(), list = [], ROW = [0, 1.8, -1.8, 3.6, -3.6, 5.4];
 /** The same person after a reload: a window keeps its name while it is open, and a copy of the window gets a new one. */
 const myId = () => { let id = ''; try { id = sessionStorage.skier || ''; sessionStorage.removeItem('skier'); } catch { /* private window */ } return /^[a-z0-9]{14}$/.test(id) ? id : Array.from(crypto.getRandomValues(new Uint8Array(14)), v => (v % 36).toString(36)).join(''); };
-const me = { id: myId(), rank: 0, fresh: false, jacket: 0 }, myName = () => $('myname').value.trim().slice(0, 14), card = () => ({ v: VERSION, id: me.id, name: cleanName(myName()), jacket: me.jacket, rank: me.rank, fresh: me.fresh, snow: me.fresh ? '' : stamp() }), tell = () => link?.sendAll({ k: 'hi', ...card() });
+const me = { id: myId(), rank: 0, fresh: false, jacket: 0 }, myName = () => $('myname').value.trim().slice(0, 14), card = () => ({ v: VERSION, id: me.id, name: cleanName(myName()), jacket: me.jacket, rank: me.rank, fresh: me.fresh, snow: me.fresh ? '' : stamp(), dog: Dogs.kind }), tell = () => link?.sendAll({ k: 'hi', ...card() });
 /** Everybody who is really in, longest first. Somebody who has only just come does not count until they have been given the snow. */
 const members = () => [{ ...me, me: true }, ...list].filter(f => !f.fresh && (f.me || clockNow() - f.heard < 9000)).sort((a, b) => a.rank - b.rank), leader = () => members()[0], guest = () => !!link && !me.fresh && !leader()?.me;
 const talk = t => { $('groupsay').textContent = t; if ($('group').hidden) X.say(t, 3); };
@@ -108,7 +109,7 @@ function pulse() {
 async function leave() { const l = link; if (!l) return; link = null; clearInterval(beat); clearTimeout(tick); for (const f of list.splice(0)) f.gone(); history.replaceState(null, '', location.pathname + location.search); l.close(); $('groupsay').textContent = ''; me.fresh = false; me.jacket = X.mem.get('jacket', 0); X.dress(me.jacket); last = null; if (own) { const was = stamp(); Object.assign(X.game, own); own = null; if (stamp() !== was) await X.lay(); } guestly(); paint(); }
 /** On somebody else's snow your own report, time and sky wait until you leave. */
 function guestly() { const g = guest(), L = leader(); for (const s of ['#snowcard .acts', '#repdays', '#repon', '#hour', '#sky']) { const e = document.querySelector(s); if (e) { e.inert = g; e.style.opacity = g ? .45 : ''; } } $('repfrom').textContent = g && L ? `${L.name} picked the snow for your group.` : ''; $('repfrom').hidden = !g; }
-const ride = (L, f) => { const taken = list.filter(o => o.lift === L && Math.abs(o.rt - f.rt) < L.gap * .5).map(o => o.seat); for (let i = 0; i < L.seats; i++) if (!taken.includes(i)) return { t: f.rt, seat: i, name: f.name }; return null; };
+const ride = (L, f) => { const taken = list.filter(o => o.lift === L && Math.abs(o.rt - f.rt) < L.gap * .5).map(o => o.seat).concat(Dogs.seatsOn(L, f.rt)); for (let i = 0; i < L.seats; i++) if (!taken.includes(i)) return { t: f.rt, seat: i, name: f.name }; return null; };
 
 export const Friends = {
   kinds: undefined, clock: () => performance.now(), list, me, get on() { return !!link; }, get code() { return link?.code || ''; }, get link() { return link; }, /** On snow that somebody else picked: nothing of it is saved as your own. */ get borrowed() { return !!own; }, leader, guest, leave, enter, stamp, pack, unpack, cleanReport, guestly,
@@ -142,6 +143,8 @@ export const Friends = {
   riders() { const o = []; for (const f of list) if (f.lift) o.push({ L: f.lift, t: f.rt, seat: f.seat }); return o; },
   /** A friend has only just sat down and there is room beside them: take the same chair. */
   chair(L) { for (const f of list) if (f.lift === L && f.rt < 60 && f.rt < L.upT * .4) { const c = ride(L, f); if (c) return c; } return null; },
+  tell, /** Friends as the dogs see them: where they are, and which dog is theirs. */
+  people() { const o = []; for (const f of list) if (f.here) { const s = f.s, g = f.sk.group, sp = s.v.length(); pv.set(0, 0, -1).applyQuaternion(g.quaternion); o.push({ key: f, dog: f.dog, p: f.p, v: s.v, h: Math.atan2(pv.x, -pv.z), speed: f.lift ? 0 : sp, air: s.air, down: s.down && sp < 3.5, eye: f.sk.rig.eye.clone().applyQuaternion(g.quaternion).add(f.p), ride: f.lift ? { L: f.lift, t: f.rt, seat: f.seat } : null, back: m => { g.updateMatrixWorld(); return m.multiplyMatrices(g.matrixWorld, f.sk.rig.m[2]); } }); } return o; },
   spots() { const o = []; for (const f of list) if (f.here) { pv.set(0, 0, -1).applyQuaternion(f.sk.group.quaternion); o.push({ p: f.p, h: Math.atan2(pv.x, -pv.z), colour: f.colour, name: f.name }); } return o; },
   /** Where to stand when somebody in the group may be there already: everyone has a place of their own in the row. */
   spot(p) { if (!list.length) return p; const n = Math.max(0, members().findIndex(f => f.me)), near = (x, z) => list.some(f => f.here && Math.hypot(f.p.x - x, f.p.z - z) < 1.4); for (const o of [ROW[n] || 0, ...ROW]) { const x = p.x - p.dz * o, z = p.z + p.dx * o; if (!near(x, z) && (!o || X.free(x, z))) return { ...p, x, z }; } return p; },
