@@ -1,16 +1,16 @@
 // Who has which dog: the menu, the choice that is kept for next time, and every dog in the group. The figure itself (dog.js and its data) is only fetched once somebody wants one.
 import { clamp } from './core.js';
 const $ = id => document.getElementById(id), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
-/** top: how fast it runs, in metres a second. tail: how it is carried, joint by joint, up is plus. */
+/** top: how fast it runs flat out on snow, in metres a second, a little below what its kind reaches on grass. tail: how it is carried, joint by joint, up is plus. */
 export const KINDS = [
-  { id: 'golden', name: 'Golden retriever', short: 'Golden', note: 'Easygoing, with a long stride.', patrol: true, top: 12.5, tail: [.15, .05, .05, 0] },
-  { id: 'labrador', name: 'Black Labrador', short: 'Labrador', note: 'Sturdy, and glad of deep snow.', patrol: true, top: 12.2, tail: [.22, .05, .02, 0] },
-  { id: 'collie', name: 'Border collie', short: 'Border collie', note: 'The quickest of them all.', patrol: true, top: 13.4, tail: [-.25, 0, .28, .34], ears: 'up' },
-  { id: 'shepherd', name: 'German shepherd', short: 'Shepherd', note: 'Alert, and nearly as quick.', patrol: true, top: 13, tail: [-.22, 0, .16, .24], ears: 'up' },
-  { id: 'husky', name: 'Husky', short: 'Husky', note: 'Blue eyes, and a tail that curls.', top: 12.6, tail: [1.0, .80, .75, .55], ears: 'up' },
-  { id: 'corgi', name: 'Corgi', short: 'Corgi', note: 'Short legs, big ears. Rides in your pack.', small: true, top: 9.6, tail: [.35, .10, .10, 0], ears: 'up' },
-  { id: 'bernese', name: 'Bernese mountain dog', short: 'Bernese', note: 'The biggest and the calmest.', top: 11, tail: [-.10, .05, .12, .12] },
-  { id: 'dachshund', name: 'Dachshund', short: 'Dachshund', note: 'Tiny and brave. Rides in your pack.', small: true, top: 8.2, tail: [.38, .12, .06, 0] } ];
+  { id: 'golden', name: 'Golden retriever', short: 'Golden', note: 'Easygoing, with a long stride.', patrol: true, top: 11.2, tail: [.15, .05, .05, 0] },
+  { id: 'labrador', name: 'Black Labrador', short: 'Labrador', note: 'Sturdy, and glad of deep snow.', patrol: true, top: 10.9, tail: [.22, .05, .02, 0] },
+  { id: 'collie', name: 'Border collie', short: 'Border collie', note: 'The quickest of them all.', patrol: true, top: 12.1, tail: [-.25, 0, .28, .34], ears: 'up' },
+  { id: 'shepherd', name: 'German shepherd', short: 'Shepherd', note: 'Alert, and nearly as quick.', patrol: true, top: 11.7, tail: [-.22, 0, .16, .24], ears: 'up' },
+  { id: 'husky', name: 'Husky', short: 'Husky', note: 'Blue eyes, and a tail that curls.', top: 11.6, tail: [1.0, .80, .75, .55], ears: 'up' },
+  { id: 'corgi', name: 'Corgi', short: 'Corgi', note: 'Short legs, big ears. Rides in your pack.', small: true, top: 8.6, tail: [.35, .10, .10, 0], ears: 'up' },
+  { id: 'bernese', name: 'Bernese mountain dog', short: 'Bernese', note: 'The biggest and the calmest.', top: 9.8, tail: [-.10, .05, .12, .12] },
+  { id: 'dachshund', name: 'Dachshund', short: 'Dachshund', note: 'Tiny and brave. Rides in your pack.', small: true, top: 7.2, tail: [.38, .12, .06, 0] } ];
 /** A dog's number from anywhere: 1 to 8, or 0 for none. */
 export const dogNumber = v => Number.isInteger(v) && v > 0 && v <= KINDS.length ? v : 0;
 let X = null, code = null, kind = 0; const pack = new Map(), onChairs = [], failed = new Map();

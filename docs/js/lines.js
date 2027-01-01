@@ -1,29 +1,13 @@
-// Lift lines: how many minutes each chair's line takes, live from the resort or typical for the day, and standing in it.
+// Lift lines: how many minutes each chair's line usually takes on such a day, and standing in it.
 import { THREE, V, clamp, lerp, smooth, rng } from './core.js';
 import { heightBase, rockAt } from './terrain.js';
 import { Parts, board, cables, FONT } from './parts.js';
 import { trees } from './forest.js';
 import { seat } from './lifts.js';
-import { LIFT_ALIAS } from './report.js';
-const $ = id => document.getElementById(id), MIN = 6e4, ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
-
-// ---------- what the resort says ----------
-/** The resort's feed, read straight from this browser. The last word of the address is ours: the network in front of the feed keeps a copy of every address for a few minutes, and hands a copy that was made for some other program to web pages too, which may then not read it. */
-export const FEED = 'https://www.mtnpowder.com/feed?resortId=61&via=web';
-const RUNS = /^\s*(open\b(?!.*(school|only for))|windy|mid-?\s?station)/i, stamp = s => { const m = typeof s === 'string' && /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(?:([+-]\d\d):?(\d\d)|Z)$/.exec(s); return m ? Date.parse(m[1] + (m[2] ? m[2] + ':' + m[3] : 'Z')) : NaN; };
-/** Minutes in line from one lift's entry, or null when it does not say. WaitTime counts seconds, and 10 of them mean that nobody is waiting; WaitTimeString gives the same in whole minutes, as "2-5"; "--" is no answer. WaitTimeStatus only repeats the Status as a number: 1 running, 0 closed, 2 not open yet, 3 on hold. */
-export function minutes(l) {
-  const t = l?.WaitTime, n = typeof t === 'number' ? t : typeof t === 'string' && /^\d{1,5}$/.test(t) ? +t : NaN, b = typeof l?.WaitTimeString === 'string' && /^\s*(\d{1,3})\s*(?:(?:-|–|to)\s*(\d{1,3})|(\+))?\s*(?:min\w*\.?)?\s*$/i.exec(l.WaitTimeString), lo = b ? +b[1] : 0, hi = b ? b[2] ? +b[2] : b[3] ? 120 : lo : 0, fits = m => m >= lo - 1 && m <= hi + 1; let m = null;
-  if (n > 0) m = !b || hi < lo || fits(n / 60) ? n / 60 : fits(n) ? n : b[3] ? lo : (lo + hi) / 2; else if (b && hi > 0 && hi >= lo) m = b[3] ? lo : (lo + hi) / 2; return m !== null && m >= 0 && m <= 120 ? m : null;
-}
-/** The whole feed, checked and boiled down: when it was made, how many of Alpine's lifts run, and the minutes at each (null: it runs but does not say, or it does not run). Anything that is not the feed we know gives null. */
-export function read(j, now = Date.now()) {
-  const at = stamp(j?.LastUpdate), A = j && Array.isArray(j.MountainAreas) ? j.MountainAreas.slice(0, 60) : null; if (!A || !(at < now + 10 * MIN)) return null; const o = { at: Math.min(at, now), up: 0, wait: {} };
-  for (const a of A) for (const l of Array.isArray(a?.Lifts) ? a.Lifts.slice(0, 80) : []) { const k = typeof l?.Name === 'string' ? l.Name.trim() : '', n = Object.hasOwn(LIFT_ALIAS, k) ? LIFT_ALIAS[k] : null; if (!n || n in o.wait) continue; const on = typeof l.Status === 'string' && RUNS.test(l.Status); o.up += on ? 1 : 0; o.wait[n] = on ? minutes(l) : null; } return o;
-}
+const $ = id => document.getElementById(id), ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
 
 // ---------- what is usual ----------
-// Fitted to some 1,450 readings of that feed from 27 December 2025 to 9 January 2026. For each chair: the minutes around eleven on a quiet weekday with every chair running, and what ten inches of new snow multiply them by. Alpine Bowl, Yellow and Meadow gave no readings, so theirs are judged by their neighbours.
+// Fitted to some 1,450 readings of the resort's public lift feed from 27 December 2025 to 9 January 2026. For each chair: the minutes around eleven on a quiet weekday with every chair running, and what ten inches of new snow multiply them by. Alpine Bowl, Yellow and Meadow gave no readings, so theirs are judged by their neighbours.
 const USUAL = { 'Summit Six': [.8, 1.25], Roundhouse: [.35, 1.35], 'Treeline Cirque': [.22, 1.15], Scott: [.25, 3], 'Sherwood Express': [.15, 1.6], Lakeview: [.2, 1.1], 'Alpine Bowl': [.5, 1.6], Yellow: [.2, 1], Kangaroo: [.4, 1], Meadow: [.4, 1], Subway: [.5, 1] };
 const HOURS = [[8.5, 1.1], [9.5, 1.1], [10.5, 1], [11.5, 1], [12.5, .85], [13.5, .83], [14.5, .67], [15.5, .48], [16.5, .4]], DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /** What kind of day a date is: its name, and whether schools are out: Christmas to early January, the long weekends of Thanksgiving, Martin Luther King and Presidents' Day, and the week after the last. */
@@ -37,16 +21,7 @@ export function typical(name, { date, hour = 10.5, closed = 0, fresh = 0 } = {})
 }
 const whole = m => m < .75 ? 0 : Math.max(1, Math.round(m)); // less than three quarters of a minute is no line
 
-// ---------- asking, politely ----------
-let X = null, feed = null, fails = 0, busy = false, next = 0, timer = 0, habit = 'on';
-/** Is the hill you ski today's? Only then do today's lines belong on it: not with a pasted report, a day from the past, a forecast or the report switched off. */
-const today = () => { const g = X.game, r = g.report || {}; return !!g.useReport && !g.day && !r.past && (!r.given || /sensor/i.test(r.src || '')) && Math.abs(Date.now() - new Date(r.date + 'T12:00:00')) < 36 * 36e5; };
-const isLive = () => today() && !!feed && Date.now() - feed.at < 30 * MIN && Object.values(feed.wait).some(m => m !== null);
-/** Every two minutes while somebody looks, one question at a time; every ten while no lift runs; further and further apart when there is no answer; not at all while the page is hidden or its snow is not today's. */
-async function ask() {
-  clearTimeout(timer); if (!X || busy || document.hidden || !today()) return; const left = next - Date.now(); if (left > 0) { timer = setTimeout(ask, Math.min(left, 30 * MIN) + 20); return; } busy = true; const stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
-  try { const s = await Lines.get(FEED, stop.signal), f = s.length < 3e6 ? read(JSON.parse(s)) : null; if (!f) throw new Error('not the feed we know'); feed = f; fails = 0; } catch { fails++; } clearTimeout(t); busy = false; next = Date.now() + (fails ? Math.min(30, 2 ** fails) : feed.up ? 2 : 10) * MIN; paint(); ask();
-}
+let X = null, habit = 'on';
 
 // ---------- the lanes ----------
 // Places are measured from the wheel at the bottom: a metres behind it, s metres to the right of the line, where the chairs go up. Times are the lift's own seconds.
@@ -93,21 +68,21 @@ const lay = (P, a, s, h, size, m) => { const [x, z] = P.at(a, s), e = .7, y = he
 const mates = P => { const o = []; for (const f of X.game.Friends.list) { if (!f.here || f.lift) continue; const b = P.L.bottom, d = b.d, x = f.p.x - b.x, z = f.p.z - b.z, a = -(x * d[0] + z * d[1]), s = -x * d[1] + z * d[0]; if (a > ON - .5 && a < P.tail + 4 && s > P.left - .4 && s < P.right + .4) o.push({ f, a, s }); } return o; };
 const dogs = () => { const D = X.game.Dogs, P = q.P; for (const [key, w] of D.pack) { if (!w.dog) continue; if (key === 'me') { w.dog.side = q.col ? -1 : 1; continue; } const m = q.mates.find(e => e.f === key); if (m) w.dog.side = (m.s - P.left) % P.W > P.W / 2 ? -1 : 1; } }; // every dog sits on the side that is still inside the lane
 function paint() {
-  if (!X) return; const live = isLive(); let any = false; for (const b of $('lifts').children) { const e = b.querySelector('.wait'), L = X.game.lifts.find(l => l.name === b.dataset.n), w = Lines.wait(L); if (!e) continue; const m = w && (w.live || !live) ? whole(w.min) : null, t = m === null ? '' : m ? m + ' min' : 'No wait'; if (w) any = true; if (e.textContent !== t) e.textContent = t; }
-  const k = dayOf(X.game.now?.date), old = live ? Math.round((Date.now() - feed.at) / MIN) : 0, part = { first: ' at first chair', morning: ' morning', noon: ' at noon', afternoon: ' afternoon', last: ' at last run' }[X.game.hour] || '', why = !today() ? '' : fails ? ' The resort’s live times are not answering.' : !feed || live ? '' : feed.up ? ' The resort is not giving live times right now.' : ' Live times start when the lifts do.'; $('waitsay').textContent = !any ? '' : live ? `Minutes in line: live from the resort, ${old < 1 ? 'just now' : old + ' min ago'}.` : `Minutes in line: typical for a ${k.holiday ? 'holiday ' : ''}${k.name}${part}.${why}`; if (X.game.state === 'map') X.map();
+  if (!X) return; let any = false; for (const b of $('lifts').children) { const e = b.querySelector('.wait'), L = X.game.lifts.find(l => l.name === b.dataset.n), w = Lines.wait(L); if (!e) continue; const m = w ? whole(w.min) : null, t = m === null ? '' : m ? m + ' min' : 'No wait'; if (w) any = true; if (e.textContent !== t) e.textContent = t; }
+  const k = dayOf(X.game.now?.date), part = { first: ' at first chair', morning: ' morning', noon: ' at noon', afternoon: ' afternoon', last: ' at last run' }[X.game.hour] || ''; $('waitsay').textContent = any ? `Minutes in line: typical for a ${k.holiday ? 'holiday ' : ''}${k.name}${part}.` : ''; if (X.game.state === 'map') X.map();
 }
 export const Lines = {
-  get: (url, signal) => fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' }).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }), ask, read, minutes, typical, dayOf, paint, spot, isLive, get feed() { return feed; }, set feed(f) { feed = f; fails = 0; }, get next() { return next; }, set next(t) { next = t; }, /** The line you stand in, or null. */ get q() { return q; },
+  typical, dayOf, paint, spot, /** The line you stand in, or null. */ get q() { return q; },
   /** x: what the game lends: itself, the memory, a cut to another place, and the words on the map. */
-  init(x) { X = x; const o = $('linesopt'); habit = o.value = X.mem.get('lines', 'on') === 'skip' ? 'skip' : 'on'; o.onchange = () => { habit = o.value; X.mem.set('lines', habit); }; $('lineskip').onclick = () => this.leave(); document.addEventListener('visibilitychange', () => { paint(); ask(); }); setInterval(() => { if (!document.hidden && ['home', 'map'].includes(X.game.state)) paint(); }, 20000); this.again(); },
-  /** Another report, day or hour: other waits, and perhaps the live ones. */
-  again() { if (!X) return; paint(); ask(); },
-  /** Minutes in line for a chair, and whether the resort says so or it is only usual. Null where no line stands: that chair is not running. */
-  wait(L) { L = L?.parent || L; if (!X || !L?.seats || L.closed) return null; const m = isLive() ? feed.wait[L.name] : null, g = X.game; return m !== null && m !== undefined ? { min: m, live: true } : { min: typical(L.name, { date: g.now?.date, hour: X.hours[g.hour]?.[1], closed: g.c.closed.size, fresh: g.c.n24 }), live: false }; },
+  init(x) { X = x; const o = $('linesopt'); habit = o.value = X.mem.get('lines', 'on') === 'skip' ? 'skip' : 'on'; o.onchange = () => { habit = o.value; X.mem.set('lines', habit); }; $('lineskip').onclick = () => this.leave(); paint(); },
+  /** Another report, day or hour: other waits. */
+  again() { paint(); },
+  /** Minutes in line for a chair, as they usually are. Null where no line stands: that chair is not running. */
+  wait(L) { L = L?.parent || L; if (!X || !L?.seats || L.closed) return null; const g = X.game; return { min: typical(L.name, { date: g.now?.date, hour: X.hours[g.hour]?.[1], closed: g.c.closed.size, fresh: g.c.n24 }) }; },
   /** For a button that says "Ride": the minutes, if there is a line. */
   tail(L) { const w = this.wait(L), m = w ? whole(w.min) : 0; return m ? `, ${m} min` : ''; },
   /** For the map: a sentence of its own. */
-  words(L) { const w = this.wait(L); if (!w) return ' Not running in this report.'; const m = whole(w.min); return m ? ` ${m} ${m === 1 ? 'minute' : 'minutes'} in line, ${w.live ? 'live' : 'typical'}.` : ` No wait, ${w.live ? 'live' : 'typical'}.`; },
+  words(L) { const w = this.wait(L); if (!w) return ' Not running in this report.'; const m = whole(w.min); return m ? ` ${m} ${m === 1 ? 'minute' : 'minutes'} in line, typical.` : ` No wait, typical.`; },
   plan: L => L.lanes ??= layOut(L),
   /** Poles, ropes and signs of every line, set in the snow again whenever its depth changes. Gives back what is solid. */
   set(root, posts) {
@@ -125,7 +100,7 @@ export const Lines = {
   join(L) {
     L = L.parent || L; const w = this.wait(L); if (habit === 'skip' || !w || !whole(w.min)) return false; const P = this.plan(L); if (P.deep < 1) return false; const f = (((L.on - L.t) % P.gap) + P.gap) % P.gap || P.gap, gone = Math.floor((P.t0 - f) / P.gap) + 1, T = lasts(w.min), dog = X.game.Dogs.pack.get('me')?.dog, M0 = before(P, f, T), set = o => ({ o, c: Math.floor(o / P.per) }); let R = set(M0 * P.per), col = dog?.side > 0 ? 0 : P.B - 1; if (P.per > 1 && (R.o + 1) % P.K > R.o % P.K) R = set(R.o + 1); /* of the two rows a chair takes, the one nearer to it */ const all = mates(P).filter(m => m.a > P.aw - 1);
     if (all.length) { const m = all.reduce((a, b) => a.a > b.a ? a : b), lane = clamp(Math.floor((m.s - P.left) / P.W), 0, P.K - 1), mid = P.left + (lane + .5) * P.W; let off = 9; for (let i = 0; i <= P.deep; i++) { const o = (i + Math.ceil(Math.max(0, gone * P.per - lane) / P.K)) * P.K + lane, a = spot(P, f, o, 0, 0, 0, tmp).a, here = all.filter(e => Math.abs(e.a - a) < .95 && Math.abs(e.s - mid) < P.W / 2), open = [col, P.B - 1 - col, 1].find(c => c < P.B && !here.some(e => Math.abs(e.s - mid - (c - (P.B - 1) / 2) * (P.B === 3 ? .78 : .92)) < .5)); if (open === undefined || Math.abs(a - m.a) >= off) continue; off = Math.abs(a - m.a); R = set(o); R.col = open; } col = R.col ?? col; } // the free place nearest to them
-    const end = f + R.c * P.gap; q = { L, P, f, o: R.o, c: R.c, col, k: seatOf(P, R.o, col), min: w.min * (all.length ? Math.min(1.2, end / (f + M0 * P.gap)) : 1), live: w.live, end, r: end / Math.min(T, end / 2.2), t0: L.t, x: 0, seated: -1, move: 0, look: 0, pitch: 0, mates: all, dog: !!dog, say: '' }; if (all.length) q.r = clamp(end / lasts(w.min * end / (f + M0 * P.gap)), 2.2, 5); spot(P, f, q.o, col, q.k, 0, me); this.nudge(); const [x, z] = P.at(me.a, me.s); X.cut(x, z, P.h); if (dog && !dog.pack?.in) { const u = P.at(me.a - .2, me.s + (col ? -1.2 : 1.2)), y = heightBase(...u); dog.place({ p: X.game.body.p, h: P.h, speed: 0 }); dog.p.set(u[0], y, u[1]); dog.y = y; dog.owner.copy(X.game.body.p); } /* beside you, inside the ropes */ $('linename').textContent = L.name; $('linebar').style.width = '0%'; X.game.show('line'); this.step(0); if (all.length) X.say(`In line with ${all[0].f.name}`); return true;
+    const end = f + R.c * P.gap; q = { L, P, f, o: R.o, c: R.c, col, k: seatOf(P, R.o, col), min: w.min * (all.length ? Math.min(1.2, end / (f + M0 * P.gap)) : 1), end, r: end / Math.min(T, end / 2.2), t0: L.t, x: 0, seated: -1, move: 0, look: 0, pitch: 0, mates: all, dog: !!dog, say: '' }; if (all.length) q.r = clamp(end / lasts(w.min * end / (f + M0 * P.gap)), 2.2, 5); spot(P, f, q.o, col, q.k, 0, me); this.nudge(); const [x, z] = P.at(me.a, me.s); X.cut(x, z, P.h); if (dog && !dog.pack?.in) { const u = P.at(me.a - .2, me.s + (col ? -1.2 : 1.2)), y = heightBase(...u); dog.place({ p: X.game.body.p, h: P.h, speed: 0 }); dog.p.set(u[0], y, u[1]); dog.y = y; dog.owner.copy(X.game.body.p); } /* beside you, inside the ropes */ $('linename').textContent = L.name; $('linebar').style.width = '0%'; X.game.show('line'); this.step(0); if (all.length) X.say(`In line with ${all[0].f.name}`); return true;
   },
   /** For every picture while you stand in line: the lift has turned, so move up. */
   step(dt) {

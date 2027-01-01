@@ -45,10 +45,9 @@ A gamepad works too.
 
 Each chair shows its minutes in line: where you pick one, on its **Ride** button and on the trail map. Press Ride and you stand at the back of that line. Three seconds stand for a real minute, 25 seconds at the most, and **Skip the line** (or Enter, or Esc) takes you straight to the chair. **Lift lines** in the pause menu skips them always.
 
-- **Live:** while you ski today's hill and the lifts are turning, the minutes come from the resort's own public feed, read by your browser every two minutes. One line above the chairs says that they are live and how old they are.
-- **Typical:** at night, with a pasted or older report, on a forecast day, or when the resort gives no times, you see what is usual instead, and the same line says so.
+The minutes are typical ones for the day and hour you ski, not live: a line above the chairs says so.
 
-Typical waits start from each chair's usual wait late on a quiet weekday morning. Weekends and holidays make it about twice as long, every closed chair adds 30 percent, ten inches of new snow add up to 60 percent and triple the line at Scott, and after lunch the lines get shorter. That was fitted to some 1,450 readings of the feed from 27 December 2025 to 9 January 2026, and it is right to within a factor of two in seven of ten recorded hours. No ordinary weekend is among those readings, and none for Alpine Bowl, Yellow or Meadow, so those are estimates.
+Typical waits start from each chair's usual wait late on a quiet weekday morning. Weekends and holidays make it about twice as long, every closed chair adds 30 percent, ten inches of new snow add up to 60 percent and triple the line at Scott, and after lunch the lines get shorter. That was fitted to some 1,450 readings of the resort's public lift feed from 27 December 2025 to 9 January 2026, and it is right to within a factor of two in seven of ten recorded hours. No ordinary weekend is among those readings, and none for Alpine Bowl, Yellow or Meadow, so those are estimates.
 
 ## Skiing with friends
 
@@ -69,6 +68,8 @@ Many school, work and guest networks block direct connections. Then your positio
 Press **Pick a dog** on the home screen or in the pause menu. Four are ski patrol dogs in their vests: golden retriever, black Labrador, border collie and German shepherd. Four are pets: husky, corgi, Bernese mountain dog and dachshund.
 
 - Your dog runs beside you, goes round trees and rocks, and sits down when you stop. In goggle view it runs ahead, where you can see it.
+- It runs no faster than a real dog of its kind on snow, from 16 mph for the dachshund to 27 for the border collie, and slower in powder. Ski faster and it drops behind, then catches up when you slow down.
+- After a big drop or a hard bump it may fall. It rolls, gets up, shakes off the snow and runs after you.
 - If you fall, it comes to you. Patrol dogs then look for the skis and poles you lost.
 - On a chairlift it takes the seat beside you.
 - The corgi and the dachshund get into your backpack once you are faster than they can run, and out again when you slow down.
@@ -148,7 +149,7 @@ Every draw costs about the same however small the thing is, so put things togeth
 | `forest.js`, `brush.js` | Trees and bushes: modelled up close, pictures of the same models further away |
 | `physics.js`, `gear.js` | Skiing and falling, at 120 steps a second, with air resistance, ski friction and the push of loose snow, and skis and poles that come off |
 | `skier.js`, `people.js` | The figure, and everyone else on the hill |
-| `lines.js` | Waits at the lifts, live or typical, and standing in line |
+| `lines.js` | Typical waits at the lifts, and standing in line |
 | `lifts.js`, `stations.js`, `village.js`, `landmarks.js`, `parks.js`, `parts.js` | Lifts and their stations, lodges, boulders, signs, towers and jumps |
 | `signs.js`, `fences.js`, `winter.js` | Run signs and where they point; ropes, gates, banners and bamboo for the day, and how they go down; snow banks, icicles, wind socks, snow cats |
 | `runs.js`, `map.js` | How runs and lifts connect, and the trail map |
@@ -168,7 +169,7 @@ t.screenTest()           // every button on every screen in sight, at this windo
 t.lessonTest()           // the how-to-ski card: opens once by itself, fits, and shows the keys you press
 t.speedTest()            // the speed you settle at on groomed snow, packed snow and powder, by slope
 t.liftTest()             // a chair round every lift: nothing in its way, and the same people from bottom to top
-await t.lineTest()       // waits read right, live and typical kept apart, and standing in line at every lift
+await t.lineTest()       // typical waits on every kind of day, and standing in line at every lift
 await t.lipTest()        // cornices: size and side for four kinds of weather, clear of runs and chairs, every tall one can be dropped, drawn as it is hit
 t.rockTest()             // skis over rock at speed: it must always be felt
 t.crashTest()            // how far each fall slides
