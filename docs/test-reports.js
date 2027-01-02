@@ -1,5 +1,5 @@
 // Checks for the snow report reader. In the console: (await import('./test-reports.js')).check()
-import { parse, settle, advance, live } from './js/report.js';
+import { parse, settle, advance, live, historicalGroomers, groomingLabel, PLAIN } from './js/report.js';
 const S = {
   'OpenSnow, Alpine Meadows snow report': [`Alpine Meadows, CA\nCalifornia • United States\n Forecast Point 6,480 ft \nSnow Report\n• Live Snow\nPalisades Tahoe\nSNOTEL Station • 8,010 ft • 39.1899, -120.2658\nLocated: 2 mi WNW & 1,550 ft higher vs. forecast point\nLast 12-24 Hours\nLast 12 Hours\nRecent Snow\n\n25"\nLast 24 Hours\n61"\nLast 5 days\n43"\nBase Depth\nEstimated at Thu Dec 31 6:00am PST \nSnowfall History\nLast 5 days\n61"\nS\n27\nM\n28\nSeason Snowfall\n169"\nfrom Oct 1 2026 to Dec 31 2026`, { new24: 25, new5: 61, depth: 43, season: 169, date: '2026-12-31', el: 6480 }],
   'OpenSnow, Palisades Tahoe snow report': [`Open (8%)\nPalisades Tahoe\nCalifornia • United States\n Forecast Point 7,546 ft \nRecent Snow\n26"\nLast 24 Hours \n66"\nLast 5 days\n78"\nBase Depth\nResort Status: Open (8%)\nReported at Thu Dec 31 10:47am PST \nSeason Snowfall\n176"\nfrom Oct 1 2026 to Dec 31 2026\nResort Report\n8%\nArea Open\n25 of 296\nTrails Open\n3 of 39\nLifts Open\nFresh Powder\nConditions`, { new24: 26, new5: 66, depth: 78, surface: 'powder', season: 176 }],
@@ -21,3 +21,22 @@ export function check(show) {
 /** What a report comes to at the lodge, at mid-mountain and at the top. */
 export function line(r) { const c = settle(r), q = (f, k = 1, d = 0) => [6950, 8120, 8543].map(h => (f(h) * k).toFixed(d)).join('/'); return `depth ${q(c.depthAt, 1 / .0254)} in, new ${q(c.newAt, 1 / .0254, 1)} in, loose ${q(c.freshAt, 100)} cm, ${c.surface}, ice ${c.ice}, wet ${c.wetAt(7000).toFixed(2)}, trees ${c.loadAt(7000).toFixed(2)}/${c.loadAt(8400).toFixed(2)}, rime ${c.rime.toFixed(2)}, ${c.sky}, closed ${c.closed.size}, guessed ${c.guess.join(' ') || 'nothing'}`; }
 export async function sensors() { const r = await live(); return { r, now: line(r), 'in two days': line(advance(r, 2)) }; }
+
+/** Every historical strip is active, but not surrounding moguls or backcountry. Both reports and plain snow use it. */
+export function groomingTest(runs = window.game?.G.data.runs || []) {
+  const occasional = ['D-8', 'Wolverine Bowl', 'Winter Road', "Scotty's Beam", 'Robin Hood', "Ray's Rut"], bad = [];
+  const groomers = historicalGroomers(runs);
+  for (const report of [PLAIN, { ...PLAIN, groomed: ['D-7'], new24: 12 }]) {
+    const c = settle(report, { groomers });
+    for (const name of occasional) {
+      const r = runs.find(q => q.name === name);
+      if (!r?.go || !(r.gw > 0) || !c.groomed.has(name) || groomingLabel(r, c) !== 'groomed strip') bad.push(name + ': historical strip missing');
+    }
+    for (const r of runs) {
+      const expected = !!(r.g || r.go);
+      if (c.groomed.has(r.name) !== expected || groomingLabel(r, c) !== (r.g ? 'groomed' : r.go ? 'groomed strip' : 'ungroomed')) bad.push(r.name + ': inconsistent grooming');
+    }
+    for (const name of ['D-7', 'Beaver Bowl', 'Scott Chute', 'South Face']) if (c.groomed.has(name)) bad.push(name + ': should stay ungroomed');
+  }
+  return { tried: runs.length, groomed: groomers.length, bad };
+}

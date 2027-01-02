@@ -75,6 +75,10 @@ const num = (s, re) => { const m = s.match(re); return m ? mean(m[1], m[2]) : un
 // ---------- understanding ----------
 const IN = .0254;
 /** Turn a report into the state of the mountain. Heights in feet, snow in metres. */
+/** A historically groomed mountain: include the occasional strips already baked into mask.bin. */
+export const historicalGroomers = runs => runs.filter(r => r.g || r.go).map(r => r.name);
+/** The run may only have a narrow strip of corduroy, not its full mapped width. */
+export const groomingLabel = (run, conditions) => conditions.groomed.has(run.name) ? (run.g ? 'groomed' : 'groomed strip') : 'ungroomed';
 export function settle(r = {}, { groomers = [], usual = [] } = {}) {
   const c = { report: r, guess: [] }, miss = (k, v) => { c.guess.push(k); return v; }, month = +(r.date || '2026-01-15').slice(5, 7), elT = r.el || MID_FT, el = !r.el || r.place === 'Palisades Tahoe' ? MID_FT : r.el, up = Math.exp((MID_FT - el) * .00034), elN = Math.max(el, 7600); // the resort measures at mid-mountain; a forecast point has its own height
   const depth = r.depth ?? miss('depth', { 11: 24, 12: 40, 1: 70, 2: 95, 3: 115, 4: 100, 5: 60 }[month] ?? 60), mid = depth * up; c.depthMid = mid * IN; c.depthLow = (r.depthLow ?? mid * .86) * IN; if (c.depthLow > c.depthMid) c.depthLow = c.depthMid;
@@ -94,7 +98,7 @@ export function settle(r = {}, { groomers = [], usual = [] } = {}) {
   const n72 = Math.max(n48, r.new72 ?? n48 + (n5 - n48) * .35), hang = (n24 + (n48 - n24) * .55 + (n72 - n48) * .22) * more, shed = (sky === 'clear' ? .12 : sky === 'partly' ? .08 : 0) + clamp((c.hi - 29) / 9) * .6; c.loadAt = ft => clamp(1.08 - 1.08 * Math.exp(-hang * Math.exp((ft - MID_FT) * lap) / 8.5)) * (1 - shed) * (1 - clamp((c.gust - 24) / 60, 0, c.snowing ? .35 : .8) * smooth(7300, 8350, ft)); /* a gale strips the ridge first */ c.dust = clamp(1 - Math.exp(-(n24 + (n48 - n24) * .5) / 4)) * (1 - shed * .7); c.rime = clamp((c.gust - 28) / 40) * (['storm', 'snow', 'fog', 'flurries'].includes(sky) ? 1 : n24 > 5 ? .6 : 0) * (temp < 31 ? 1 : 0);
   c.skied = clamp(1 - n24 / 14, .15, 1); c.old = old;
   // which cats went out, which chairs turn
-  c.groomed = new Set([...groomers, ...usual]); /* the same strips every day for now, whatever a report names */ c.onGroomed = clamp(n24 / 26, 0, 1) * (c.snowing ? .16 : .05); // snow that has come down since the cats finished, metres
+  c.groomed = new Set([...groomers, ...usual]); /* a fixed historical grooming layout for now, whatever a report names */ c.onGroomed = clamp(n24 / 26, 0, 1) * (c.snowing ? .16 : .05); // snow that has come down since the cats finished, metres
   c.closed = new Set(r.closed || (c.gust >= 75 ? UPPER : c.gust >= 60 ? ['Summit Six', 'Alpine Bowl', 'Sherwood Express', 'Scott'] : [])); return c;
 }
 /** The hill with the report switched off: a few inches overnight, groomed after, on a good mid-winter base. */
