@@ -85,16 +85,8 @@ button.main:focus-visible,[aria-pressed=true]:focus-visible {outline-offset:2px;
   overflow:auto;gap:16px;background:linear-gradient(rgb(12 36 29/.46),transparent 32%,transparent 53%,rgb(12 36 29/.9) 94%);
   padding:max(22px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(26px,env(safe-area-inset-left))
 }
-.mast,.mast h1,#conditionsbtn,.now,.row {display:flex;align-items:center}
-.mast {align-items:flex-start;justify-content:space-between;gap:12px;padding-right:54px}
-.mast h1 {font-size:clamp(38px,6.4vw,92px);gap:.22em;letter-spacing:-.035em;text-shadow:0 2px 9px #081a2233}
-.crest {width:1em;height:1em;flex:none}
-.mast h1 span {padding-top:.1em}
-#home:has(#about a[href="../"]) h1 span::after {content:" beta";font-size:16px;font-weight:700;letter-spacing:0}
-#conditionsbtn {flex:none;gap:12px;min-height:44px;text-align:left;padding:7px 14px 4px}
-#conditionsbtn span {display:grid;gap:1px;line-height:1.05}
-#forecast {font-weight:500;font-size:14px}
-#conditionsbtn .icon {width:16px}
+.now,.row {display:flex;align-items:center}
+.mast h1 {font-size:clamp(38px,6.4vw,92px);letter-spacing:-.035em;text-shadow:0 2px 9px #081a2233}
 body[data-state=home] #sound {top:max(22px,env(safe-area-inset-top));right:max(26px,env(safe-area-inset-right))}
 .start {display:grid;gap:14px}
 .now {flex-wrap:wrap;align-items:baseline;gap:2px 14px;text-shadow:0 1px 8px #081a22}
@@ -113,10 +105,7 @@ body[data-state=home] #sound {top:max(22px,env(safe-area-inset-top));right:max(2
 #lifts [aria-pressed=true] {background:var(--sign);color:var(--ink)}
 .row {gap:8px;flex-wrap:wrap}
 .row .main {padding-inline:32px;font-size:18px}
-#more {width:min(360px,94vw)}
-#more > button {display:block;width:100%;text-align:left;margin-top:8px;background:var(--tile)}
-#more > button:hover {background:var(--hover)}
-#waitsay {font-size:14px;margin-bottom:12px}
+#waitsay {font-size:14px;flex-basis:100%}
 #waitsay:empty {display:none}
 @media(max-width:1290px) {
   #lifts button {min-width:116px;padding-inline:9px;font-size:14px}
@@ -126,19 +115,13 @@ body[data-state=home] #sound {top:max(22px,env(safe-area-inset-top));right:max(2
   #home {padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
   body[data-state=home] #sound {top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
   .mast h1 {font-size:clamp(30px,6.2vw,44px)}
-  #conditionsbtn {padding:6px 10px 3px;font-size:14px}
-  #conditionsbtn .icon {display:none}
-  #forecast {font-size:13px}
   .start {gap:10px}
   .now h2 {font-size:26px}
   #liftinfo,#closed {font-size:14px}
   .row button {font-size:14px;padding-inline:12px;flex:auto}
 }
 @media(max-width:560px) {
-  .mast {flex-wrap:wrap;gap:10px}
   .mast h1 {width:100%;font-size:clamp(25px,8.1vw,44px)}
-  #home:has(#about a[href="../"]) h1 span::after {content:none}
-  #conditionsbtn span {display:flex;gap:10px;align-items:center}
   .row {display:grid;grid-template-columns:1fr 1fr}
   .row .main {grid-column:1/-1}
   #home {background:linear-gradient(#0c241d80,transparent 30%,#0c241de6 85%)}
@@ -162,10 +145,31 @@ dialog header,dialog footer {display:flex;align-items:center;justify-content:spa
 dialog header {margin-bottom:18px}
 dialog header button {background:none}
 dialog h2 {font-size:27px}
-.options {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
-.options label {display:grid;gap:4px;font-weight:700}
-.options select {width:100%;padding-inline:10px}
-#snowcard {border-top:var(--rule);padding-top:18px}
+.mast {padding-right:54px}
+.mast p {font-size:20px;font-weight:700;margin-top:4px}
+.beta {display:none}
+#home:has(#about a[href="../"]) .beta {display:inline}
+.start {min-width:0;flex:none}
+.row .opt {min-width:0}
+.row select {min-width:0;flex:1}
+#snowcard {background:rgb(12 36 29/.9);border-radius:10px;padding:16px;gap:10px;flex:none}
+@media(min-width:1000px) and (min-height:680px) {
+  #home {display:grid;grid-template-columns:1fr 360px;grid-template-rows:minmax(0,1fr) auto}
+  .mast h1 {font-size:min(6.1vw,92px)}
+  .start {grid-column:1/-1;grid-row:2}
+  #snowcard {grid-column:2;grid-row:1;align-self:start;margin-top:54px;max-height:calc(100% - 54px);overflow:auto}
+}
+@media(max-width:999px),(max-height:679px) {
+  .mast {margin-bottom:auto}
+  #snowcard {max-width:460px;width:100%;align-self:center}
+  .keys {display:none}
+}
+@media(max-width:560px) {
+  .row {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .row .opt {padding-left:6px;gap:2px;font-size:14px}
+  .row select {padding-right:2px;font-size:14px}
+}
+@media(max-height:420px) {.mast p {display:none}}
 #snowcard .head {flex-wrap:wrap;gap:6px}
 #repday {flex:1 0 100%;order:1;text-align:left;color:#d4eae0}
 #repday:empty {display:none}
@@ -246,7 +250,6 @@ details[open] summary::after {transform:rotate(225deg);margin-top:0}
   #repdays {overflow:auto;grid-auto-columns:minmax(41px,1fr)}
   #repnums dd {font-size:24px}
   #repnums dt {font-size:13px}
-  .options select {font-size:14px;padding-inline:4px}
   #group h2,#dogs h2,#report h2 {font-size:19px}
   #dogpick {padding-inline:10px}
   .kennel b,.kennel span {padding-inline:7px}
