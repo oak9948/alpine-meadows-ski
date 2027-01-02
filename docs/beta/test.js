@@ -304,3 +304,13 @@ export function scottHairpinTest() {
   }
   return { maxGrade: +maxGrade.toFixed(3), maxCross: +maxCross.toFixed(3), minGroom: +minGroom.toFixed(3), pass: maxGrade < .17 && maxCross < .29 && minGroom > .9 };
 }
+
+/** Groomers fill only enclosed pits inside a packed strip; a plane, an open trough and off-piste remain untouched. */
+export function divotTest() {
+  const { G } = window.game, n = 25, c = 12 * n + 12, mask = new Uint8Array(n*n).fill(255), plane = () => Float32Array.from({ length:n*n }, (_,k) => 2200 + (k % n)*.5 + Math.floor(k/n)*.25), a = plane(), b = plane(), g = plane(), un = plane();
+  a[c] -= 1.2; b[c] -= 1.2; un[c] -= 1.2;
+  for (let j=0;j<n;j++) g[j*n+12] -= 1.2;
+  const p = plane(), test = { plane: G.fillHollows(p,mask,n,n,()=>1), pit: G.fillHollows(a,mask,n,n,()=>1), ungroomed: G.fillHollows(b,mask,n,n,()=>0), openTrough: G.fillHollows(g,mask,n,n,()=>1), outsideMask: G.fillHollows(un,new Uint8Array(n*n),n,n,()=>1), fill: +(a[c]-b[c]).toFixed(3), packedWell: G.wellKeep(2,1), offPisteWell: G.wellKeep(-2,1), ungroomedWell: G.wellKeep(2,0), edgeWell: G.wellKeep(0,1) };
+  test.pass = test.plane===0 && test.pit===1 && test.ungroomed===0 && test.openTrough===0 && test.outsideMask===0 && test.fill>.59 && test.fill<=.601 && test.packedWell===0 && test.offPisteWell===1 && test.ungroomedWell===1 && test.edgeWell>0 && test.edgeWell<1;
+  return test;
+}
