@@ -5,29 +5,97 @@ import { trees, wellR, wellD } from './forest.js';
 
 /** Tracks are drawn into a map that wraps round the skier, and the ground shader reads it as depth. */
 export class Trails {
-  constructor(R, n = 4096) {
-    this.R = R; this.n = n; this.span = 102.4; this.max = 900; this.rt = new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); TG.uTr.value = this.rt.texture; TG.uTrO.value.set(1e6, 1e6, this.span, 1 / n);
+  constructor(R, n = 4096, shared = null) {
+    this.detail = !!shared;
+    this.R = R; this.n = n; this.span = shared ? 32 : 102.4; this.max = 900; this.rt = shared || new THREE.WebGLRenderTarget(n, n, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); if (!shared) { TG.uTr.value = this.rt.texture; TG.uTrO.value.set(1e6, 1e6, this.span, 1 / n); }
     this.p = new Float32Array(this.max * 12); this.a = new Float32Array(this.max * 12); this.k = 0; const ix = []; for (let i = 0; i < this.max; i++) { const b = i * 4; ix.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
     this.g = new THREE.BufferGeometry(); this.g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); this.g.setAttribute('a', new THREE.BufferAttribute(this.a, 3).setUsage(THREE.DynamicDrawUsage)); this.g.setIndex(ix);
     const vs = 'attribute vec3 a;varying vec3 q;void main(){q=a;gl_Position=vec4(position.xy*2.-1.,0.,1.);}', o = { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, vertexShader: vs };
     this.draw = new THREE.ShaderMaterial({ ...o, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, fragmentShader: 'varying vec3 q;void main(){float s=abs(q.x);gl_FragColor=vec4(q.y*(1.-smoothstep(.50,.70,s)),q.z*smoothstep(.52,.72,s)*(1.-smoothstep(.76,1.,s)),0.,1.);}' }); this.wipe = new THREE.ShaderMaterial({ ...o, blending: THREE.NoBlending, fragmentShader: 'varying vec3 q;void main(){gl_FragColor=vec4(0.,0.,0.,1.);}' });
     this.sink = new THREE.ShaderMaterial({ ...o, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, fragmentShader: 'varying vec3 q;void main(){float r=length(q.xy);gl_FragColor=vec4(0.,0.,q.z*(1.-smoothstep(.12,1.,r)),1.);}' }); this.solid = null;
+    // Both grids share one target. RGB stores regular trails and wells, A stores
+    // a separate 32 m rolling map. Each grid clears only its own channels.
+    const zero = THREE.ZeroFactor, one = THREE.OneFactor;
+    Object.assign(this.wipe, { blending: THREE.CustomBlending, blendSrc: zero,
+      blendDst: shared ? one : zero, blendSrcAlpha: zero, blendDstAlpha: shared ? zero : one });
+    this.sink.blendEquationAlpha = THREE.AddEquation;
+    this.sink.blendSrcAlpha = zero; this.sink.blendDstAlpha = one;
+    if (shared) {
+      this.draw.fragmentShader = `
+        varying vec3 q;
+        float oval(vec2 p, vec2 size){return 1.-smoothstep(.65,1.,length(p/size));}
+        void main(){
+          vec2 p=q.xy; float d;
+          if(q.z>1.) {
+            // Two narrow cuts along the edges of a ski base.
+            float edge=abs(abs(p.x)-.48);
+            gl_FragColor=vec4(0.,0.,0.,(q.z-1.)*(1.-smoothstep(.04,.21,edge)));
+            return;
+          }
+          if(q.z<0.) {
+            // Rounded pad and two pairs of toes. Positive Y follows travel.
+            d=oval(p+vec2(0.,.31),vec2(.58,.43));
+            p.x=abs(p.x);
+            d=max(d,oval(p-vec2(.23,.49),vec2(.215,.32)));
+            d=max(d,oval(p-vec2(.65,.21),vec2(.20,.29)));
+          } else {
+            float r=length(p);
+            d=max(1.-smoothstep(.18,.44,r),.38*oval(vec2(r-.69,0.),vec2(.19,1.)));
+          }
+          gl_FragColor=vec4(0.,0.,0.,abs(q.z)*d);
+        }`;
+    } else {
+      this.draw.blendEquationAlpha = THREE.AddEquation;
+      this.draw.blendSrcAlpha = zero; this.draw.blendDstAlpha = one;
+      this.fine = new Trails(R, n, this.rt);
+    }
     this.m = new THREE.Mesh(this.g, this.draw); this.m.frustumCulled = false; this.s = new THREE.Scene(); this.s.add(this.m); this.cam = new THREE.Camera(); this.cells = new Float64Array(512).fill(1e9); this.reset = true;
   }
   quad(x0, z0, x1, z1, x2, z2, x3, z3, d, b) { // corners in map units; copies across the seam
     const S = this.span, ox = Math.floor((x0 + x3) / 2 / S) * S, oz = Math.floor((z0 + z3) / 2 / S) * S, P = [x0, z0, x1, z1, x2, z2, x3, z3].map((v, i) => (v - (i & 1 ? oz : ox)) / S), X = [0], Z = [0]; if (Math.max(P[0], P[2], P[4], P[6]) > 1) X.push(-1); if (Math.min(P[0], P[2], P[4], P[6]) < 0) X.push(1); if (Math.max(P[1], P[3], P[5], P[7]) > 1) Z.push(-1); if (Math.min(P[1], P[3], P[5], P[7]) < 0) Z.push(1);
-    for (const i of X) for (const j of Z) { if (this.k >= this.max) return; const o = this.k++ * 12; for (let c = 0; c < 4; c++) { this.p[o + c * 3] = P[c * 2] + i; this.p[o + c * 3 + 1] = P[c * 2 + 1] + j; this.a[o + c * 3] = c & 1 ? 1 : -1; this.a[o + c * 3 + 1] = d; this.a[o + c * 3 + 2] = b; } }
+    for (const i of X) for (const j of Z) { if (this.k >= this.max) return; const o = this.k++ * 12; for (let c = 0; c < 4; c++) { this.p[o + c * 3] = P[c * 2] + i; this.p[o + c * 3 + 1] = P[c * 2 + 1] + j; this.a[o + c * 3] = c & 1 ? 1 : -1; this.a[o + c * 3 + 1] = this.detail ? (c < 2 ? -1 : 1) : d; this.a[o + c * 3 + 2] = b; } }
+  }
+  // One quad per contact, including all toes or the pole basket.
+  print(x, z, dx, dz, size, depth, paw = false) {
+    const f = this.fine;
+    if (this.saver && !paw) {
+      this.quad(x-size,z-size,x+size,z-size,x-size,z+size,x+size,z+size,depth*.7,.08);
+      return;
+    }
+    if (!f || this.saver || Math.max(Math.abs(x - TG.uTrO.value.x), Math.abs(z - TG.uTrO.value.y)) > 13) return;
+    const a = dz * size, b = -dx * size, c = dx * size, d = dz * size;
+    f.quad(x-a-c,z-b-d,x+a-c,z+b-d,x-a+c,z-b+d,x+a+c,z+b+d,0,paw ? -depth : depth);
   }
   /** One ski from the last point to this one: half width, depth 0..1, ridge 0..1. */
-  ski(L, x, z, rx, rz, w, d, b) { const q = 1.9; if (L.on && Math.hypot(x - L.x, z - L.z) < 5) { if (Math.hypot(x - L.x, z - L.z) < .12) return; this.quad(L.x - L.rx * L.w * q, L.z - L.rz * L.w * q, L.x + L.rx * L.w * q, L.z + L.rz * L.w * q, x - rx * w * q, z - rz * w * q, x + rx * w * q, z + rz * w * q, d, b); } L.on = 1; L.x = x; L.z = z; L.rx = rx; L.rz = rz; L.w = w; }
+  ski(L, x, z, rx, rz, w, d, b, edges = true) {
+    const q = 1.9, gap = L.on ? Math.hypot(x - L.x, z - L.z) : Infinity;
+    if (gap < 5) {
+      if (gap < .12) return;
+      if (edges && this.fine && !this.saver && Math.max(Math.abs(x - TG.uTrO.value.x), Math.abs(z - TG.uTrO.value.y)) < 9) {
+        const a = L.w * q, r = w * q;
+        this.fine.quad(L.x-L.rx*a,L.z-L.rz*a,L.x+L.rx*a,L.z+L.rz*a,
+          x-rx*r,z-rz*r,x+rx*r,z+rz*r,0,1 + .36 * d);
+      }
+      this.quad(L.x - L.rx * L.w * q, L.z - L.rz * L.w * q, L.x + L.rx * L.w * q, L.z + L.rz * L.w * q, x - rx * w * q, z - rz * w * q, x + rx * w * q, z + rz * w * q, d, b);
+    }
+    L.on = 1; L.x = x; L.z = z; L.rx = rx; L.rz = rz; L.w = w; }
   /** A hollow in the snow round a trunk or a rock. */
   well(x, z, R, d) { const S = this.span, ox = Math.floor(x / S) * S, oz = Math.floor(z / S) * S; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const a = (x - ox + i * S) / S, b = (z - oz + j * S) / S, r = R / S; if (a + r < 0 || a - r > 1 || b + r < 0 || b - r > 1 || this.k >= this.max) continue; const o = this.k++ * 12; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([u, v], c) => { this.p[o + c * 3] = a + u * r; this.p[o + c * 3 + 1] = b + v * r; this.a[o + c * 3] = u; this.a[o + c * 3 + 1] = v; this.a[o + c * 3 + 2] = d; }); } }
-  flush(mat) { if (!this.k) return; this.g.setDrawRange(0, this.k * 6); for (const a of ['position', 'a']) this.g.attributes[a].needsUpdate = true; this.m.material = mat; this.R.render(this.s, this.cam); this.k = 0; }
+  flush(mat) { if (!this.k) return; this.g.setDrawRange(0, this.k * 6); for (const a of ['position', 'a']) {
+      const attr = this.g.attributes[a];
+      attr.clearUpdateRanges(); attr.addUpdateRange(0, this.k * 12); attr.needsUpdate = true;
+    } this.m.material = mat; this.R.render(this.s, this.cam); this.k = 0; }
   update(c) {
+    if (this.fine) {
+      TG.uFineTracks.value = !this.saver;
+      if (this.reset) this.fine.reset = true;
+      if (this.saver) { this.fine.reset = true; this.fine.k = 0; }
+      else this.fine.update(c);
+    }
     const R = this.R, C = this.span / 16, bx = Math.floor(c.x / C) - 8, bz = Math.floor(c.z / C) - 8, moved = this.reset || this.bx !== bx || this.bz !== bz; TG.uTrO.value.x = c.x; TG.uTrO.value.y = c.z; this.bx = bx; this.bz = bz;
     if (!moved && (!this.k || (this.beat = !this.beat) && this.k < 500)) return; // the map is big, so it is only touched every other picture, and not at all when nothing is new
-    const o = R.getRenderTarget(), ac = R.autoClear, pend = this.k ? [this.p.slice(0, this.k * 12), this.a.slice(0, this.k * 12), this.k] : null, fresh = []; R.autoClear = false; R.setRenderTarget(this.rt); this.k = 0; for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const wx = bx + i, wz = bz + j, s = ((wz & 15) * 16 + (wx & 15)) * 2; if (this.cells[s] !== wx || this.cells[s + 1] !== wz || this.reset) { this.cells[s] = wx; this.cells[s + 1] = wz; const e = .02; this.quad(wx * C - e, wz * C - e, (wx + 1) * C + e, wz * C - e, wx * C - e, (wz + 1) * C + e, (wx + 1) * C + e, (wz + 1) * C + e, 0, 0); fresh.push([wx * C, wz * C]); } } this.reset = false; this.flush(this.wipe);
-    if (trees.gs) { for (const [x, z] of fresh) { const m = C / 2; trees.each(x + m, z + m, m * 1.42 + 1.6, t => { const h = trees.h[t]; const d = h > 2 ? wellD(t) : 0; if (d > .004 && this.k < this.max - 12) this.well(trees.x[t], trees.z[t], wellR(h), d); }); if (this.solid) for (const s of this.solid(x, z, C)) if (this.k < this.max - 12) this.well(s.x, s.z, s.r, s.d); if (this.k > this.max - 60) this.flush(this.sink); } this.flush(this.sink); }
+    const o = R.getRenderTarget(), ac = R.autoClear, pend = this.k ? [this.p.slice(0, this.k * 12), this.a.slice(0, this.k * 12), this.k] : null, fresh = []; R.autoClear = false; R.setRenderTarget(this.rt); this.k = 0; for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const wx = bx + i, wz = bz + j, s = ((wz & 15) * 16 + (wx & 15)) * 2; if (this.cells[s] !== wx || this.cells[s + 1] !== wz || this.reset) { this.cells[s] = wx; this.cells[s + 1] = wz; const e = this.detail ? 0 : .02; this.quad(wx * C - e, wz * C - e, (wx + 1) * C + e, wz * C - e, wx * C - e, (wz + 1) * C + e, (wx + 1) * C + e, (wz + 1) * C + e, 0, 0); fresh.push([wx * C, wz * C]); } } this.reset = false; this.flush(this.wipe);
+    if (!this.detail && trees.gs) { for (const [x, z] of fresh) { const m = C / 2; trees.each(x + m, z + m, m * 1.42 + 1.6, t => { const h = trees.h[t]; const d = h > 2 ? wellD(t) : 0; if (d > .004 && this.k < this.max - 12) this.well(trees.x[t], trees.z[t], wellR(h), d); }); if (this.solid) for (const s of this.solid(x, z, C)) if (this.k < this.max - 12) this.well(s.x, s.z, s.r, s.d); if (this.k > this.max - 60) this.flush(this.sink); } this.flush(this.sink); }
     if (pend) { this.p.set(pend[0]); this.a.set(pend[1]); this.k = pend[2]; this.flush(this.draw); } R.setRenderTarget(o); R.autoClear = ac;
   }
 }

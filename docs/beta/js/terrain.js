@@ -211,7 +211,7 @@ export function clearCells(fn) { fn({ groom, rock, bump, at }); }
 // ---------- the same questions in the shader ----------
 export const TG = {
   uH: { value: null }, uMid: { value: null }, uFar: { value: null }, uN: { value: null }, uMidN: { value: null }, uFarN: { value: null }, uM: { value: null }, uNear: { value: null }, uSkyV: { value: null }, uMidC: { value: null }, uFarC: { value: null }, 
-  uPk: { value: Array.from({ length: 32 }, () => new THREE.Vector4()) }, uPkB: { value: [new THREE.Vector4(1e6, 1e6, 1, 0), new THREE.Vector4(1e6, 1e6, 1, 0)] }, uDet: { value: null }, uGround: { value: null }, uState: { value: null }, uMog: { value: null }, uTr: { value: null }, uTrO: { value: new THREE.Vector4(0, 0, 102.4, 0) },
+  uPk: { value: Array.from({ length: 32 }, () => new THREE.Vector4()) }, uPkB: { value: [new THREE.Vector4(1e6, 1e6, 1, 0), new THREE.Vector4(1e6, 1e6, 1, 0)] }, uDet: { value: null }, uGround: { value: null }, uState: { value: null }, uMog: { value: null }, uFineTracks: { value: false }, uTr: { value: null }, uTrO: { value: new THREE.Vector4(0, 0, 102.4, 0) },
   uHC: { value: 0 }, uMogK: { value: 1 }, uBerm: { value: .1 }, uLip: { value: null }, uOver: { value: .1 }, uSnow: { value: new THREE.Vector4(0, 0, 1, 0) }, uSpark: { value: 1 }, uWindD: { value: new THREE.Vector2(1, 0) }, uSkyC: { value: C(0x88aaff) },
 };
 const GLH = `
@@ -275,7 +275,7 @@ uniform sampler2D uFarN,uFarC;
 #else
 uniform highp sampler2D uNear;uniform sampler2D uN,uSkyV,uTr,uGround;uniform highp sampler2DArray uDet;uniform vec2 uWindD;uniform float uSpark,uMogK;
 #endif
-uniform vec4 uTrO,uSnow;uniform vec3 uSkyC;` + GLH + `                                                 // uSnow: x on the groomers since the cats, y dusting on rock, z how skied, w rime
+uniform bool uFineTracks;uniform vec4 uTrO,uSnow;uniform vec3 uSkyC;` + GLH + `                                                 // uSnow: x on the groomers since the cats, y dusting on rock, z how skied, w rime
 float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec3 up(vec2 n){return vec3(n.x,sqrt(max(.02,1.-dot(n,n))),n.y);}
 #ifndef OUTER
@@ -322,6 +322,16 @@ void main(){
   alb=mix(alb,vec3(.10,.30,.78),dye*.72);
   // fresh ski tracks around the skier, and the wells round trees and rocks
   vec2 tq=abs(p-uTrO.xy);float tf=1.-smoothstep(40.,50.,max(tq.x,tq.y));if(tf>0.){vec2 tu=p/uTrO.z;float o=uTrO.w;vec4 t=texture2D(uTr,tu);float hx=texture2D(uTr,tu+vec2(o,0.)).r-texture2D(uTr,tu-vec2(o,0.)).r-(texture2D(uTr,tu+vec2(o,0.)).g-texture2D(uTr,tu-vec2(o,0.)).g)*.8,hz=texture2D(uTr,tu+vec2(0.,o)).r-texture2D(uTr,tu-vec2(0.,o)).r-(texture2D(uTr,tu+vec2(0.,o)).g-texture2D(uTr,tu-vec2(0.,o)).g)*.8;
+    // Write close-up impressions to alpha. Keep coarse tracks
+    // underneath so paw trails remain visible when the detail grid recycles.
+    float nearPrint=1.-smoothstep(9.,12.,max(tq.x,tq.y));
+    if(uFineTracks && nearPrint>0.){
+      vec2 uv=p/32., dx=vec2(o,0.), dz=dx.yx;
+      float mark=texture2D(uTr,uv).a*nearPrint;
+      hx+=nearPrint*(texture2D(uTr,uv+dx).a-texture2D(uTr,uv-dx).a)*.65;
+      hz+=nearPrint*(texture2D(uTr,uv+dz).a-texture2D(uTr,uv-dz).a)*.65;
+      t.r=max(t.r,mark);
+    }
     float wf=wellKeep(rim,st.a);if(t.b>.004&&wf>0.){float w=o*8.;N.xz+=vec2(texture2D(uTr,tu+vec2(w,0.)).b-texture2D(uTr,tu-vec2(w,0.)).b,texture2D(uTr,tu+vec2(0.,w)).b-texture2D(uTr,tu-vec2(0.,w)).b)*2.9*tf*wf;ao*=1.-t.b*tf*wf*.55;}N=normalize(mix(N,Nb,clamp(t.r*tf*1.1,0.,.9)));N.xz+=vec2(hx,hz)*(.75+soft*1.15)*tf;ao*=1.-t.r*tf*(.16+.20*soft);alb*=1.-t.r*tf*.035;}
   float ic=st.g;if(ic>.01){float i0=texture2D(uMog,p/37.+.13).a*.7+texture2D(uMog,p/11.).a*.3,ice=min(ic*1.6,1.)*smoothstep(.74-.24*ic,.82-.24*ic,i0)*(1.-rk);alb=mix(alb,vec3(.56,.70,.81),ice*.62);N=normalize(mix(N,Nb,ice*.72));gloss=ice*.9;}
   alb=mix(alb,alb*vec3(.90,.925,.96),slush*.8);gloss=max(gloss,slush*.14);

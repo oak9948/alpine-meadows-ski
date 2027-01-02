@@ -107,7 +107,7 @@ function clearLeg(d, palm, side, hip, knee, ankle, foot, rotation) {
 // The arm goes up, brushes from the far temple to the near one and comes down.
 export const stroke = phase => smooth(.34, .70, phase);
 export class Rig {
-  constructor() { this.m = Array.from({ length: 20 }, () => new THREE.Matrix4()); this.u = { value: this.m }; this.s = { c: .3, e: 0, t: 0, th: 0, w: 0, look: 0, a: 0, h: [V(), V()], pd: [V(0, -1, 0), V(0, -1, 0)], pv: [V(), V()], hp: [V(), V()], hv: [V(), V()], tw: [0, 0], tip: [1.4, 1.4], init: 0 }; this.eye = V(); this.hip = V(); this.tips = [V(), V()]; }
+  constructor() { this.m = Array.from({ length: 20 }, () => new THREE.Matrix4()); this.u = { value: this.m }; this.s = { c: .3, e: 0, t: 0, th: 0, w: 0, look: 0, a: 0, h: [V(), V()], pd: [V(0, -1, 0), V(0, -1, 0)], pv: [V(), V()], hp: [V(), V()], hv: [V(), V()], tw: [0, 0], tip: [1.4, 1.4], init: 0 }; this.plants = [V(), V()]; this.eye = V(); this.hip = V(); this.tips = [V(), V()]; }
   // During a tumble the hip is not always the lowest part of the skier.
   // Probe the hard points of the posed body against the actual slope.
   support(group, height, soft, weight = 1) {
@@ -131,12 +131,22 @@ export class Rig {
   }
   // Draw the tracks from the posed bases, including wedge and hockey stop angles.
   tracks(trails, tracks, group, b) {
-    const w = .046 + .015 * (b.wide || 0) + .05 * Math.abs(b.edge) + (b.brake || 0) * .10 + (b.soft || 0) * .035;
     for (let i = 0; i < 2; i++) {
       const ski = this.m[16 + i], p = v(i ? .115 : -.115, -.044, .30).applyMatrix4(ski).applyQuaternion(group.quaternion).add(group.position);
       const right = v(1, 0, 0).transformDirection(ski).applyQuaternion(group.quaternion);
       right.y = 0; right.normalize();
-      trails.ski(tracks[i], p.x, p.z, right.x, right.z, w, clamp(.62 + (b.soft || 0) * .4), clamp(.45 + Math.abs(b.edge) * .5 + b.soft * .5));
+      const soft = b.soft || 0, edge = Math.abs(b.edge || 0), brake = b.brake || 0;
+      const cut = clamp(edge) * (1 - brake);
+      const width = .051 + .015 * (b.wide || 0) + .035 * soft + .14 * brake - .014 * cut;
+      const imprint = 1 - .85 * (b.ice || 0);
+      const depth = clamp(.46 + .28 * cut + .40 * soft + .12 * brake) * imprint;
+      trails.ski(tracks[i], p.x, p.z, right.x, right.z, width, depth, clamp(.22 + .43 * soft + .32 * cut + .36 * brake) * imprint);
+      const tip = this.plants[i];
+      if (tip.down && !tracks[i].planted && !(b.ice > .5)) {
+        const hit = cp(tip).applyQuaternion(group.quaternion).add(group.position);
+        trails.print(hit.x, hit.z, 0, 1, .055 + .018 * soft, clamp(.62 + .36 * soft));
+      }
+      tracks[i].planted = tip.down;
     }
   }
   turn(i, a, q, p) { this.m[i].makeRotationFromQuaternion(q).setPosition(p).multiply(T.makeTranslation(-a.x, -a.y, -a.z)); } // rest joint a goes to p, turned by q
@@ -230,6 +240,8 @@ export class Rig {
       // final shaft, measured from the palm rather than the wrist joint.
       if (keepAboveSkis) snowContact(P, palm.y, plant);
       clearLeg(P, palm, g, hj, kn, ank, f, Qf);
+      this.plants[i].copy(palm).addScaledVector(P, POLE);
+      this.plants[i].down = keepAboveSkis && plant > .35 && this.plants[i].y < .045;
       G.copy(P).negate();
       this.bone(18 + i, J['wr' + L], UPV, v(0, 0, -1), palm, G, fd);
     } S.init = 1; return this;
