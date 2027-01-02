@@ -144,6 +144,35 @@ export function liftTest({ inWay = true } = {}) {
     if (L.seats) { const t0 = L.t ?? 0, was = new Map(); for (let k = 0; k < 900; k++) for (const c of Lf.seated(L, t0 + k * L.lap / 450)) { const w = was.get(c.chair), who = c.who.join(); if (w && c.t >= w.t && c.t < L.upT && w.who !== who) out.swapped++; was.set(c.chair, { t: c.t, who }); } out.chairs += was.size; }
   } out.gap = +out.gap.toFixed(2); out.line = +out.line.toFixed(1); return out;
 }
+/** On Outer Limits the camera is far from the origin of a pole's prototype geometry.
+ *  The sign culler must never override the visibility that Lots.focus chose. */
+export async function barrierVisibilityTest() {
+  const { G, Rn } = window.game, { THREE, V } = await import('./js/core.js'), { Lots, lots, cullBoardMeshes } = await import('./js/parts.js');
+  const r = Rn.run('Outer Limits'), p = G.pointOn(r, r.length * .30), root = new THREE.Group(), geom = new THREE.BoxGeometry(.05, 1.7, .05), mat = new THREE.MeshBasicMaterial();
+  const items = [{ x: p.x, z: p.z, r: .85, m: new THREE.Matrix4().makeTranslation(p.x, 0, p.z) }], flags = [{ ...items[0], r: .2 }];
+  const batches = [new Lots(root, [[geom, mat, 30], [geom, mat, 5, 1e9]], items, 6), new Lots(root, [[geom, mat, 3.2, 1e9]], flags, 6)];
+  const near = new THREE.Mesh(geom, mat), distant = new THREE.Mesh(geom, mat); near.position.set(p.x, 0, p.z); root.add(near, distant);
+  const out = { frames: 0, visible: 0, hidden: 0, bad: [] };
+  try {
+    for (const d of [12, 13, 14, 20, 21, 22, 35, 36, 1800]) {
+      const eye = V(p.x + d, 2, p.z);
+      for (const q of batches) q.focus(eye);
+      for (let frame = 0; frame < 3; frame++) {
+        cullBoardMeshes(root, eye); out.frames++;
+        for (const q of batches) for (const { m } of q.sets) {
+          if (m.count) out.visible++; else out.hidden++;
+          if (m.visible !== (m.count > 0)) out.bad.push({ d, frame, count: m.count, visible: m.visible });
+        }
+        if (near.visible !== (d < 900) || distant.visible) out.bad.push({ d, frame, near: near.visible, distant: distant.visible });
+      }
+    }
+  } finally {
+    for (const q of batches) { const i = lots.indexOf(q); if (i >= 0) lots.splice(i, 1); for (const { m } of q.sets) m.dispose(); }
+    geom.dispose(); mat.dispose();
+  }
+  return out;
+}
+
 /** Signs, ropes and fences, in thin, ordinary and deep snow: every plank names a run that exists and its arrow points there, every run is on a sign, nothing floats, drowns, stands in the middle of a run or under a chair;
  *  ropes, banners and mesh slow you without stopping you; and the same report puts everything in the same places again. `bad` should be empty. */
 export async function signTest() {
