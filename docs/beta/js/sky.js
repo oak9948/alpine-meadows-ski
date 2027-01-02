@@ -98,7 +98,10 @@ export class Post {
     const R = this.R, d = this.down.uniforms, p = this.up.uniforms, o = this.out.uniforms; R.setRenderTarget(this.main); R.clear(); R.render(scene, cam); let src = this.main; d.th.value = 1.5;
     for (const [t] of this.b) { d.t.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); this.pass(this.down, t); d.th.value = 0; src = t; }
     for (let i = this.b.length - 2; i >= 0; i--) { p.t.value = (i === this.b.length - 2 ? this.b[i + 1][0] : this.b[i + 1][1]).texture; p.b.value = this.b[i][0].texture; p.px.value.set(1 / this.b[i + 1][0].width, 1 / this.b[i + 1][0].height); this.pass(this.up, this.b[i][1]); }
-    o.t.value = this.main.texture; o.b.value = this.b[0][1].texture; o.px.value.set(1 / this.w, 1 / this.h); this.pass(this.out, null);
+    o.t.value = this.main.texture; o.b.value = this.b[0][1].texture; o.px.value.set(1 / this.w, 1 / this.h);
+    // Resizing clears the WebGL drawing buffer. Leave the last picture intact until the new offscreen picture is ready, then resize and present together.
+    if (R.domElement.width !== this.w || R.domElement.height !== this.h) R.setSize(this.w, this.h, false);
+    this.pass(this.out, null);
   }
 }
 /** Reflections and soft light for painted metal, helmets and goggles. */
