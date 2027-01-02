@@ -102,19 +102,40 @@ function weather() {
 
 // ---------- moving between screens ----------
 const SCREENS = { home: ['home'], board: ['board'], ski: ['hud'], pause: ['pause'], map: ['map'], done: ['done'], ride: ['rideui'], line: ['lineui'] };
-function show(st) { game.state = st; document.body.dataset.state = st; for (const id of ['home', 'board', 'hud', 'pause', 'map', 'done', 'rideui', 'lineui']) $(id).hidden = !(SCREENS[st] || []).includes(id); keys.clear(); held.brake = held.jump = 0; stick.id = null; $('nub').hidden = true; $('labels').hidden = st !== 'ski'; if (st !== 'ski') { if (st !== 'ride') A.quiet(); $('note').hidden = true; } }
+function show(st) {
+  if (st !== 'home') document.querySelector('#home dialog[open]')?.close();
+  if (st === 'pause') {
+    $('settingsMenu').open = $('gearMenu').open = false;
+    $('pause').scrollTop = 0;
+  }
+  game.state = st; document.body.dataset.state = st; for (const id of ['home', 'board', 'hud', 'pause', 'map', 'done', 'rideui', 'lineui']) $(id).hidden = !(SCREENS[st] || []).includes(id); keys.clear(); held.brake = held.jump = 0; stick.id = null; $('nub').hidden = true; $('labels').hidden = st !== 'ski'; if (st !== 'ski') { if (st !== 'ride') A.quiet(); $('note').hidden = true; } }
 const shownText = {}, put = (id, x) => { if (shownText[id] !== x) { shownText[id] = x; $(id).textContent = x; } }; // the page is only touched when a number changes
 const feet = m => (game.units === 'mph' ? Math.round(m * 3.28084) : Math.round(m)).toLocaleString('en-US') + (game.units === 'mph' ? ' ft' : ' m'), fast = v => Math.round(v * (game.units === 'mph' ? 2.23694 : 3.6)) + (game.units === 'mph' ? ' mph' : ' km/h'), clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 function stand(L) { const s = Friends.spot(L.spawn); top = L; game.body.place(s.x, s.z, Math.atan2(s.dx, -s.dz)); prev.copy(game.body.p); upN.copy(game.body.n); tracks = [{}, {}]; camP.set(0, 0, 0); camH = game.body.h; hero.rig.s.init = 0; gear.reset(); rise = { t: 1, T: 0 }; freshen(); }
 const freshen = () => { crowd.busy = clamp((1 - game.c.closed.size * .10 - game.c.snowing * .15) * (top?.closed ? .4 : 1), .12, 1); if (!crowd.at || crowd.at.distanceTo(game.body.p) > 260) crowd.scatter(game.body.p); }; // only after a cut: people you can already see stay put
 /** A chair's name as it is shown: one that is still rough says so. */
 const BETA = new Set(['Scott']), called = L => L.name + (BETA.has(L.name) ? ' (beta)' : '');
-function goHome(L) { home = L; for (const b of $('lifts').children) b.setAttribute('aria-pressed', b.dataset.n === L.name); $('liftname').textContent = called(L); $('liftinfo').textContent = `${feet(L.top.g)} at the top, ${feet(L.top.g - L.bottom.g)} of vertical, ${L.menu.length} runs${L.closed ? '. Not running in this report, but you can still ride it' : ''}`; stand(L); }
+function goHome(L) {
+  home = L;
+  for (const b of $('lifts').children) b.setAttribute('aria-pressed', b.dataset.n === L.name);
+  $('liftname').textContent = called(L);
+  $('elevation').textContent = feet(L.top.g);
+  $('vertical').textContent = feet(L.top.g - L.bottom.g);
+  $('runCount').textContent = L.menu.length;
+  $('closed').hidden = !L.closed;
+  stand(L);
+}
+function cycleLift(step) {
+  const buttons = [...$('lifts').children], i = buttons.findIndex(b => b.dataset.n === home.name);
+  const next = buttons[(i + step + buttons.length) % buttons.length];
+  next.click();
+  if ($('liftpicker').open) next.focus();
+}
 // How to ski, on one card. It opens by itself before your first run, and from its button after that.
 let onward = null, meet = () => {}, kennel = () => {}; const BEHIND = ['home', 'pause', 'map', 'sound'];
 function lesson(next = null) { onward = next; $('howgo').textContent = next ? 'Go skiing' : 'Got it'; $('howto').hidden = false; $('howto').scrollTop = 0; for (const id of BEHIND) $(id).inert = true; $('howto').firstElementChild.focus({ preventScroll: true }); }
 function learned(go) { $('howto').hidden = true; for (const id of BEHIND) $(id).inert = false; pressed(); game.taught = true; mem.set('howto', true); const f = onward; onward = null; if (go && f) f(); else $({ pause: 'howpause', map: 'skithis' }[game.state] || (f ? 'go' : 'howbtn')).focus({ preventScroll: true }); }
-const setOut = go => game.taught ? go() : lesson(go), pressed = (c, on) => { for (const k of $('howto').querySelectorAll('kbd')) if (!c || k.dataset.k.split(' ').includes(c)) k.classList.toggle('on', !!on); }; // the keys on the card go down with yours
+const setOut = go => game.taught ? go() : lesson(go), pressed = (c, on) => { for (const k of $('howto').querySelectorAll('kbd[data-k]')) if (!c || k.dataset.k.split(' ').includes(c)) k.classList.toggle('on', !!on); }; // the keys on the card go down with yours
 function openBoard(L) { // the board where the lift lets you off: choose a run, or just go
   const P0 = L.parent || L; $('stops').hidden = !P0.stop; if (P0.stop) for (const [id, q] of [['stoptop', P0], ['stopmid', P0.stop]]) { $(id).setAttribute('aria-pressed', q === L); $(id).onclick = () => openBoard(q); }
   stand(L); $('boardname').textContent = L.name; $('boardfeet').textContent = feet(L.top.g); const s = L.spawn, list = $('boardlist'); list.replaceChildren(...L.menu.map(r => { const n = Rn.near(r, s.x, s.z, r.length * .4), a0 = G.pointOn(r, Math.min(r.length, n.s + 24)), hike = tooFar(L, r), b = el('button'), ar = el('i', 'arrow'), tx = el('span'); ar.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V4M5 10.5 12 3.5l7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; ar.style.rotate = Math.round((Math.atan2(a0.x - s.x, -(a0.z - s.z)) - Math.atan2(s.dx, -s.dz)) * 57.3 / 45) * 45 + 'deg'; tx.append(el('b', '', r.name), el('small', '', `${WORD[r.d]}, ${r.g ? 'groomed' : 'ungroomed'}, ${feet(r.drop / 3.28084)} down${hike ? ', starts at its top' : ''}`)); b.append(ar, badge(r.d), tx); b.onclick = () => begin(L, r); b.onpointerenter = b.onfocus = () => route(L, r); return b; })); list.scrollTop = 0; show('board'); $('free').focus({ preventScroll: true }); route(L, L.menu[0]);
@@ -258,19 +279,39 @@ function view(dt) {
 function restart() { const f = trip.from, p = trip.pick; pick = p; startAt(trip.start, f); }
 function ui() {
   const keep = (k, v) => { if (!Friends.borrowed) mem.set(k, v); };
-  $('lifts').replaceChildren(...lifts.filter(l => l.seats && l.length > 900).sort((a, b) => b.top.g - a.top.g).map(L => { const b = el('button'); b.dataset.n = L.name; b.append(el('b', '', called(L)), el('i', 'wait'), el('span', '', feet(L.top.g))); b.onclick = () => { mem.set('lift', L.name); goHome(L); }; b.ondblclick = () => setOut(() => openBoard(L)); return b; }));
+  for (const trigger of $('home').querySelectorAll('[aria-controls]')) {
+    const dialog = $(trigger.getAttribute('aria-controls'));
+    trigger.onclick = () => {
+      dialog.showModal();
+      dialog.scrollTop = 0;
+      if (dialog === $('liftpicker')) {
+        Lines.paint();
+        $('lifts').querySelector('[aria-pressed=true]')?.focus();
+      }
+    };
+    for (const close of dialog.querySelectorAll('.close')) close.onclick = () => dialog.close();
+    dialog.onclick = e => {
+      if (e.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+    };
+  }
+  $('prevlift').onclick = () => cycleLift(-1);
+  $('nextlift').onclick = () => cycleLift(1);
+  $('liftgo').onclick = () => { $('liftpicker').close(); $('go').click(); };
+  $('lifts').replaceChildren(...lifts.filter(l => l.seats && l.length > 900).sort((a, b) => b.top.g - a.top.g).map(L => { const b = el('button'); b.dataset.n = L.name; b.append(el('b', '', called(L)), el('i', 'wait'), el('span', '', feet(L.top.g))); b.onclick = () => { mem.set('lift', L.name); goHome(L); }; b.ondblclick = () => { $('liftpicker').close(); setOut(() => openBoard(L)); }; return b; }));
   const fill = (id, o, k, key) => { const e = $(id); e.replaceChildren(...o.map(([v, x]) => new Option(x, v))); e.value = game[k]; e.onchange = () => { game[k] = e.value; keep(key, e.value); weather(); Friends.hillChanged(); }; }; fill('hour', Object.entries(Sky.HOURS).map(([v, x]) => [v, x[0]]), 'hour', 'hour');
   const skies = () => { const e = $('sky'), k = game.useReport ? 'sky' : 'skyOff'; e.replaceChildren(new Option(game.useReport ? 'From the report' : 'Clear', 'report'), ...Object.entries(Sky.SKIES).map(([v, x]) => new Option(x.name, v))); e.value = game[k]; e.onchange = () => { game[k] = e.value; keep(game.useReport ? 'sky3' : 'skyOff', e.value); weather(); Friends.hillChanged(); }; }; skies(); // each setting of the switch keeps its own sky
   const relay = async () => { $('load').hidden = false; $('loadmsg').textContent = 'Laying the snow'; $('bar').style.width = '100%'; await new Promise(q => setTimeout(q, 60)); const b = game.body, was = G.height(b.p.x, b.p.z); layFrom(); $('load').hidden = true; for (const b of $('lifts').children) b.dataset.shut = lifts.find(l => l.name === b.dataset.n).closed ? 1 : ''; if (home && game.state === 'home') goHome(home); else { b.p.y += G.height(b.p.x, b.p.z) - was; prev.copy(b.p); camP.set(0, 0, 0); freshen(); } /* somebody else changed the snow while you were out on it */ };
   Report.init({ game, mem, settle, names: G.data.runs.map(q => q.name), feet, apply: (rep, day = 0) => { game.report = rep; game.day = day; keep('report', rep); keep('day', day); return relay().then(Friends.hillChanged); },
-    toggle: async on => { game.useReport = on; keep('useReport', on); skies(); if (on && !game.checked) { game.checked = true; const t = await upToDate(game.today); if (!game.report.given) { game.report = t; game.day = 0; } game.today = t; } return relay().then(Friends.hillChanged); }, back: () => $('go').focus({ preventScroll: true }) }); for (const b of $('lifts').children) b.dataset.shut = lifts.find(l => l.name === b.dataset.n).closed ? 1 : '';
+    toggle: async on => { game.useReport = on; keep('useReport', on); skies(); if (on && !game.checked) { game.checked = true; const t = await upToDate(game.today); if (!game.report.given) { game.report = t; game.day = 0; } game.today = t; } return relay().then(Friends.hillChanged); }, back: () => $('conditionsbtn').focus({ preventScroll: true }) }); for (const b of $('lifts').children) b.dataset.shut = lifts.find(l => l.name === b.dataset.n).closed ? 1 : '';
   $('go').onclick = () => setOut(() => openBoard(home)); $('howbtn').onclick = $('howpause').onclick = () => lesson(); $('howgo').onclick = () => learned(true); $('howto').onclick = e => { if (e.target === $('howto')) learned(false); }; $('free').onclick = () => begin(top); $('boardback').onclick = () => { show('home'); goHome(top.parent || top); }; $('homemap').onclick = $('pausemap').onclick = $('donemap').onclick = $('boardmap').onclick = $('mini').onclick = openMap; $('pausebtn').onclick = () => show('pause'); $('resume').onclick = () => show('ski'); $('restart').onclick = restart; $('tohome').onclick = $('donehome').onclick = () => { show('home'); goHome(home); }; $('boardbtn').onclick = () => nearLift && lineUp(nearLift); $('skip').onclick = endRide; $('offmid').onclick = () => getOff('mid'); $('offtop').onclick = () => getOff('top'); $('keep').onclick = () => { trip.top = game.body.p.y; trip.drop = 0; show('ski'); };
   // the sheet: drag, wheel, pinch, tap
   const sh = $('sheet'), pt = new Map(); let moved = 0, gap = 0; sh.onpointerdown = e => { pt.set(e.pointerId, [e.offsetX, e.offsetY]); moved = 0; gap = 0; try { sh.setPointerCapture(e.pointerId); } catch { /* synthetic */ } }; sh.onpointermove = e => { const o = pt.get(e.pointerId); if (!o) return; const dx = e.offsetX - o[0], dy = e.offsetY - o[1]; pt.set(e.pointerId, [e.offsetX, e.offsetY]); moved += Math.hypot(dx, dy); if (pt.size === 1) Map2.pan(sh, dx, dy); else { const [a, b] = [...pt.values()], g = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) Map2.zoom(sh, g / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); gap = g; } drawMap(); }; sh.onpointerup = sh.onpointercancel = e => { if (pt.size === 1 && moved < 7 && e.type === 'pointerup') { const o = Map2.hit(sh, e.offsetX, e.offsetY); choose(o); } pt.delete(e.pointerId); gap = 0; }; sh.addEventListener('wheel', e => { e.preventDefault(); Map2.zoom(sh, Math.exp(-e.deltaY * .0016), e.offsetX, e.offsetY); drawMap(); }, { passive: false }); $('zin').onclick = () => { Map2.zoom(sh, 1.5, sh.clientWidth / 2, sh.clientHeight / 2); drawMap(); }; $('zout').onclick = () => { Map2.zoom(sh, 1 / 1.5, sh.clientWidth / 2, sh.clientHeight / 2); drawMap(); };
   $('find').oninput = fillList; $('mapback').onclick = () => { pick = trip?.pick || null; show(game.back || 'home'); }; $('skithis').onclick = () => { const o = pick; if (o) setOut(() => o.T ? openBoard(o) : startAt(G.pointOn(o, Rn.startOf(o)), null, `Top of ${o.name}`)); };
   const words = () => { $('viewbtn').textContent = game.view === 1 ? 'Goggle view' : 'Chase view'; $('unitbtn').textContent = game.units === 'mph' ? 'Use km/h' : 'Use mph'; $('labelbtn').textContent = game.labels ? 'Hide run names' : 'Show run names'; }, setView = v => { game.view = v; mem.set('view', v); camP.set(0, 0, 0); words(); }; $('viewbtn').onclick = () => setView(3 - game.view); $('labelbtn').onclick = () => { game.labels = !game.labels; mem.set('labels', game.labels); words(); }; $('unitbtn').onclick = () => { game.units = game.units === 'mph' ? 'km/h' : 'mph'; mem.set('units', game.units); words(); for (const b of $('lifts').children) b.lastChild.textContent = feet(lifts.find(l => l.name === b.dataset.n).top.g); }; words();
-  const dt = $('detail'); dt.value = game.detail; dt.onchange = () => { game.detail = dt.value; mem.set('detail', dt.value); game.scale = 1; size(); }; const dress = i => hero.recolor(K.PALETTES[i] || K.PALETTES[0]); const skis = () => { const w = game.body.wide; hero.un.uWide.value = w; for (const id of ['skibtn', 'skipause']) $(id).textContent = w ? 'Skis: Powder' : 'Skis: All-mountain'; }; game.body.wide = mem.get('skis', 0) ? 1 : 0; skis(); $('skibtn').onclick = $('skipause').onclick = () => { game.body.wide = game.body.wide ? 0 : 1; mem.set('skis', game.body.wide); skis(); }; $('jacket').onclick = () => { const i = Friends.nextJacket(); mem.set('jacket', i); dress(i); };
-  const vl = $('vol'); vl.value = mem.get('vol', 80); A.volume(vl.value / 100); vl.oninput = () => { A.volume(vl.value / 100); mem.set('vol', +vl.value); if (muted && +vl.value) $('sound').click(); }; let muted = mem.get('muted', false); const snd = () => { A.mute(muted); $('sound').textContent = muted ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', !muted); mem.set('muted', muted); }; $('sound').onclick = () => { muted = !muted; A.start(); snd(); }; snd();
+  const dt = $('detail'); dt.value = game.detail; dt.onchange = () => { game.detail = dt.value; mem.set('detail', dt.value); game.scale = 1; size(); }; const dress = i => hero.recolor(K.PALETTES[i] || K.PALETTES[0]); const skis = () => { const w = game.body.wide; hero.un.uWide.value = w; for (const id of ['skibtn', 'skipause']) $(id).lastChild.textContent = w ? 'Skis: Powder' : 'Skis: All-mountain'; }; game.body.wide = mem.get('skis', 0) ? 1 : 0; skis(); $('skibtn').onclick = $('skipause').onclick = () => { game.body.wide = game.body.wide ? 0 : 1; mem.set('skis', game.body.wide); skis(); }; $('jacket').onclick = () => { const i = Friends.nextJacket(); mem.set('jacket', i); dress(i); };
+  const vl = $('vol'); vl.value = mem.get('vol', 80); A.volume(vl.value / 100); vl.oninput = () => { A.volume(vl.value / 100); mem.set('vol', +vl.value); if (muted && +vl.value) $('sound').click(); }; let muted = mem.get('muted', false); const snd = () => { A.mute(muted); $('sound').title = muted ? 'Turn sound on (M)' : 'Mute sound (M)'; $('sound').setAttribute('aria-pressed', !muted); mem.set('muted', muted); }; $('sound').onclick = () => { muted = !muted; A.start(); snd(); }; snd();
   // friends: what their part of the game may ask of this one
   $('friendsbtn').onclick = $('friendspause').onclick = () => Friends.open(); const free = (x, z) => G.inside(x, z, 60) && inRing(x, z) && !hits(x, z, G.height(x, z), .6) && G.rockAt(x, z) < .4 && F.wellAt(x, z) < .1;
   meet = () => Friends.init({ game, mem, scene, lifts, trails, throwSnow: fan, say, feet, dress, free, tick: () => A.tick(.25), lay: async () => { $('hour').value = game.hour; skies(); await relay(); Report.card(); }, go: () => { if (['ski', 'ride'].includes(game.state)) return; if (game.state === 'pause') show('ski'); else setOut(() => openBoard(home)); },
@@ -281,10 +322,18 @@ function ui() {
     people: (x, z, r, cb, self) => { for (const o of crowd.all) if (o.mode !== 'none' && Math.abs(o.p.x - x) < r && Math.abs(o.p.z - z) < r) cb(o.p.x, o.p.z); for (const { dog } of Dogs.pack.values()) if (dog && dog !== self && Math.abs(dog.p.x - x) < r && Math.abs(dog.p.z - z) < r) cb(dog.p.x, dog.p.z); },
     me: () => { const st = game.state, b = game.body, on = st === 'ski', g = hero.group; return { key: 'me', p: g.position, v: on ? b.v : V(), h: b.h, speed: on ? b.speed : 0, air: on && b.air, down: b.down > 0 && b.speed < 3.5, eye: eye.copy(hero.rig.eye).applyQuaternion(g.quaternion).add(g.position), ride: st === 'ride' ? ride : null, gear: item(), lead: fpv, back: m => { g.updateMatrixWorld(); return m.multiplyMatrices(g.matrixWorld, hero.rig.m[2]); } }; } });
   addEventListener('keydown', e => {
-    const st = game.state, c = e.code; if (!$('group').hidden) { if (c === 'Escape') Friends.close(); return; } if (!$('dogs').hidden) { if (c === 'Escape') Dogs.close(); return; } if (!$('howto').hidden) { const b = e.target.closest?.('button'); if (/^Arrow/.test(c) || c === 'Space' && !b) e.preventDefault(); pressed(c, true); if (!e.repeat && (c === 'Escape' || c === 'Enter' && !b)) learned(c === 'Enter'); return; }
+    const st = game.state, c = e.code; if (!$('group').hidden) { if (c === 'Escape') Friends.close(); return; } if (!$('dogs').hidden) { if (c === 'Escape') Dogs.close(); return; } if (!$('howto').hidden) { const b = e.target.closest?.('button,summary'); if (/^Arrow/.test(c) || c === 'Space' && !b) e.preventDefault(); pressed(c, true); if (!e.repeat && (c === 'Escape' || c === 'Enter' && !b)) learned(c === 'Enter'); return; }
+    // Leave native controls and Escape to the open sheet. Never launch behind it.
+    if (st === 'home' && (Report.isOpen || document.querySelector('dialog[open]'))) {
+      if ($('liftpicker').open && /^Arrow(Left|Right)$/.test(c)) {
+        e.preventDefault();
+        cycleLift(c === 'ArrowRight' ? 1 : -1);
+      }
+      return;
+    }
     if (e.target.matches?.('select,input,textarea')) { if (c === 'Escape') e.target.blur(); return; } if (/^Arrow|Space/.test(c) && (st === 'ski' || st === 'ride')) e.preventDefault(); keys.add(c); if (e.repeat || e.metaKey || e.ctrlKey) return;
     if (c === 'KeyM') $('sound').click(); if (c === 'KeyF') { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}); } if (c === 'KeyL' && st === 'ski') $('labelbtn').click(); if (c === 'KeyG') wipe(); if ((st === 'ski' || st === 'ride' || st === 'line') && (c === 'Digit1' || c === 'Digit2')) setView(+c.at(-1));
-    if (st === 'home') { if (c === 'Enter' && !e.target.closest?.('button')) setOut(() => openBoard(home)); if (c === 'KeyT') openMap(); if (/ArrowLeft|ArrowRight/.test(c)) { const b = [...$('lifts').children], i = b.findIndex(x => x.dataset.n === home.name); b[(i + (c === 'ArrowRight' ? 1 : b.length - 1)) % b.length].click(); } }
+    if (st === 'home') { if (c === 'Enter' && !e.target.closest?.('button')) setOut(() => openBoard(home)); if (c === 'KeyT') openMap(); if (/ArrowLeft|ArrowRight/.test(c)) cycleLift(c === 'ArrowRight' ? 1 : -1); }
     else if (st === 'board') { const b = [$('free'), ...$('boardlist').children], i = b.indexOf(document.activeElement); if (c === 'KeyW' || c === 'ArrowUp' && i <= 0) { e.preventDefault(); begin(top); keys.add(c); } /* pushing off from the board just goes, and a held key is already the first push */ else if (/ArrowDown|ArrowUp/.test(c)) { e.preventDefault(); b[(i + (c === 'ArrowDown' ? 1 : b.length - 1)) % b.length].focus(); } if (c === 'Escape') $('boardback').click(); if (c === 'KeyT') openMap(); }
     else if (st === 'ski') { if (c === 'Escape' || c === 'KeyP') show('pause'); if (c === 'KeyT') openMap(); if (c === 'KeyR') restart(); if (c === 'Enter' && nearLift) lineUp(nearLift); } else if (st === 'pause') { if (c === 'Escape' || c === 'KeyP') show('ski'); if (c === 'KeyR') restart(); } else if (st === 'map') { if (c === 'Escape' || c === 'KeyT') $('mapback').click(); } else if (st === 'line') { if (c === 'Escape' || c === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); Lines.leave(); } } else if (st === 'ride') { if (/Enter|Escape/.test(c) && !e.target.closest?.('button')) { e.preventDefault(); endRide(); } if (/ArrowUp|ArrowDown|KeyM/.test(c)) getOff(c === 'ArrowUp' ? 'top' : c === 'ArrowDown' ? 'mid' : ride.off === 'mid' ? 'top' : 'mid'); }
   });

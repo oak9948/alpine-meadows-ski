@@ -97,7 +97,10 @@ function nameTag() {
     const c=document.createElement('canvas'); c.width=256; c.height=80; const x=c.getContext('2d');
     x.fillStyle='#18333ee8';x.beginPath();x.roundRect(40,8,176,64,28);x.fill();
     x.fillStyle='#fff';x.font='bold 42px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('Tofu',128,42);
-    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;tofuTag=new THREE.SpriteMaterial({map:t,depthWrite:false,depthTest:true});
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    // The terrain fog shader uses mesh vertices, which a name sprite doesn't have.
+    tofuTag = new THREE.SpriteMaterial({ map: t, fog: false, depthWrite: false, depthTest: true });
   }
   const tag=new THREE.Sprite(tofuTag);tag.scale.set(.9,.28125,1);return tag;
 }
