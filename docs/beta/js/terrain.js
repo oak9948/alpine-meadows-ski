@@ -13,7 +13,7 @@ export const textures = T;
 export async function load(onByte) {
   const g = n => bytes('data/' + n, onByte).then(grids), im = n => image(n, onByte);
   const [m, H, M, S, L, md, fr, mw, fw, mt, ft, nd, gd, , ...det] = await Promise.all([bytes('data/mountain.json', onByte).then(b => JSON.parse(new TextDecoder().decode(b))), g('height.bin'), g('mask.bin'), g('sky.bin'), g('lift.bin'), g('mid.bin'), g('far.bin'), im('data/mid.webp'), im('data/far.webp'), im('data/midthin.webp'), im('data/farthin.webp'), im('data/need.webp'), im('data/ground.webp'), bytes('data/lips.bin', onByte).then(Lips.read), ...['chop', 'crumb', 'wind', 'worn', 'rockn', 'soiln', 'rock', 'soil'].map(n => im('tex/' + n + '.webp'))]);
-  data = m; h0 = H[0].a; h = h0.slice(); [groom, bump, pave] = M.map(x => x.a); bump0 = bump; bump = bump.slice(); rock = new Uint8Array(NX * NZ); sky = S[0]; lo = L[0]; hi = L[1]; mid = md[0]; mid.half = 10240; far = fr[0]; far.half = 51200; scenes = [[mw, mt], [fw, ft]];
+  data = m; h0 = H[0].a; gradeScottHairpin(h0, m); h = h0.slice(); [groom, bump, pave] = M.map(x => x.a); bump0 = bump; bump = bump.slice(); rock = new Uint8Array(NX * NZ); sky = S[0]; lo = L[0]; hi = L[1]; mid = md[0]; mid.half = 10240; far = fr[0]; far.half = 51200; scenes = [[mw, mt], [fw, ft]];
   const px = pixels(nd); needL = new Uint8Array(NX * NZ); for (let i = 0; i < NX * NZ; i++) { needL[i] = Math.round(px[i * 4] / 17); if (groom[i] > 127 && needL[i] > 3) needL[i] = 3; } // cats fill the holes in their way
  
   for (const r of m.runs) if (!r.g) { const cut = r.name === 'High Traverse' ? 7 : 3; for (const P of [r.pts, ...r.more]) for (let s = 1; s < P.length; s++) { const [ax, az] = P[s - 1], [bx, bz] = P[s], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 1.2); for (let k = 0; k < n; k++) { const x = lerp(ax, bx, k / n), z = lerp(az, bz, k / n); for (let dz = -3; dz <= 3; dz += CELL) for (let dx = -3; dx <= 3; dx += CELL) { if (dx * dx + dz * dz > 11) continue; const q = gj(z + dz) * NX + gi(x + dx); if (needL[q] < 32) needL[q] = 32 + Math.max(0, needL[q] - cut); } } } } for (let i = 0; i < NX * NZ; i++) if (needL[i] >= 32) needL[i] -= 32; // the lines people ski follow the snow, so rock shows on them last
@@ -29,6 +29,36 @@ export function prepare() {
   T.m = dataTex(mk, NX, NZ, THREE.RGBAFormat, THREE.UnsignedByteType, { linear: 1, mip: 1, aniso: 8 }); T.near = dataTex(near, NX, NZ, R, F);
   state = new Uint8Array(SW * SH * 4); air = new Uint8Array(SW * SH * 2); T.state = dataTex(state, SW, SH, THREE.RGBAFormat, THREE.UnsignedByteType, { linear: 1 }); T.lip = dataTex(Lips.pixels, Lips.LW, Lips.LH, THREE.RGFormat, THREE.UnsignedByteType, { linear: 1 }); T.air = dataTex(air, SW, SH, THREE.RGFormat, THREE.UnsignedByteType, { linear: 1 });
   scenes = scenes.map(([deep, thin], i) => { const c = document.createElement('canvas'); c.width = deep.width; c.height = deep.height; return { deep, thin, c, g: c.getContext('2d'), t: T[i ? 'far' : 'mid'] = tex(c, { srgb: true, repeat: false, aniso: 16 }) }; });
+}
+// The cat has made a slightly more level turn above Winter Road. This is an estimated
+// cut/fill in a narrow corridor; the surveyed height file and the road's plan are unchanged.
+// Do this once, before the height field is used by drawing, skiing and the other objects.
+function gradeScottHairpin(a, m) {
+  const P = m.strips?.roads.find(P => P.some(([x, z]) => Math.hypot(x - 930.3, z + 488.7) < 1));
+  const b = P?.findIndex(([x, z]) => Math.hypot(x - 930.3, z + 488.7) < 1) ?? -1;
+  if (b < 5 || b + 8 >= P.length) return;
+  const R = P.slice(b - 5, b + 9), S = measure(R), end = S.at(-1);
+  const H = R.map(([x, z]) => spline(a, NX, NZ, (x - X0) / CELL - .5, (z - Z0) / CELL - .5));
+  const edges = R.slice(1).map(([x, z], i) => {
+    const [ax, az] = R[i], dx = x - ax, dz = z - az, l = Math.hypot(dx, dz);
+    return { ax, az, dx, dz, l, i };
+  });
+  const x0 = gi(Math.min(...R.map(p => p[0])) - 12), x1 = gi(Math.max(...R.map(p => p[0])) + 12);
+  const z0 = gj(Math.min(...R.map(p => p[1])) - 12), z1 = gj(Math.max(...R.map(p => p[1])) + 12);
+  for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) {
+    const x = X0 + (i + .5) * CELL, z = Z0 + (j + .5) * CELL, k = j * NX + i;
+    let total = 0, sum = 0, nearest = 12;
+    for (const { ax, az, dx, dz, l, i: s } of edges) {
+      if (!l) continue;
+      const t = clamp(((x - ax) * dx + (z - az) * dz) / (l * l)), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
+      if (d >= 12) continue;
+      const along = S[s] + t * l, old = lerp(H[s], H[s + 1], t), goal = lerp(H[0], H.at(-1), along / end);
+      const fade = smooth(0, 18, along) * (1 - smooth(end - 18, end, along)), w = (1 - smooth(0, 12, d)) ** 3;
+      // Blend nearby legs at the tight bend, rather than switching abruptly to the nearest one.
+      sum += w * fade * (goal - old + .5 * (old - a[k])); total += w; nearest = Math.min(nearest, d);
+    }
+    if (total) a[k] += .75 * (1 - smooth(4, 12, nearest)) * sum / total;
+  }
 }
 // ---------- the cats' strips ----------
 // The mask holds how far each spot lies inside (+) or outside (-) the nearest groomed strip, so that the edge is as crisp as a real one. Every pass is five metres wide.

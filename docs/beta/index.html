@@ -14,8 +14,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312382c'/%3E%3Cpath d='M4 25 13 9l5 8 3-5 7 13z' fill='%23fff'/%3E%3Cpath d='m13 9 3 5-3 2-3-2z' fill='%23f5b700'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=badbadebc">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=badbadebc","./js/brush.js":"./js/brush.js?v=badbadebc","./js/core.js":"./js/core.js?v=badbadebc","./js/dog.js":"./js/dog.js?v=badbadebc","./js/dogpack.js":"./js/dogpack.js?v=badbadebc","./js/dogs.js":"./js/dogs.js?v=badbadebc","./js/fences.js":"./js/fences.js?v=badbadebc","./js/forest.js":"./js/forest.js?v=badbadebc","./js/friends.js":"./js/friends.js?v=badbadebc","./js/gear.js":"./js/gear.js?v=badbadebc","./js/hills.js":"./js/hills.js?v=badbadebc","./js/landmarks.js":"./js/landmarks.js?v=badbadebc","./js/lifts.js":"./js/lifts.js?v=badbadebc","./js/lips.js":"./js/lips.js?v=badbadebc","./js/lines.js":"./js/lines.js?v=badbadebc","./js/link.js":"./js/link.js?v=badbadebc","./js/map.js":"./js/map.js?v=badbadebc","./js/parks.js":"./js/parks.js?v=badbadebc","./js/parts.js":"./js/parts.js?v=badbadebc","./js/people.js":"./js/people.js?v=badbadebc","./js/physics.js":"./js/physics.js?v=badbadebc","./js/report.js":"./js/report.js?v=badbadebc","./js/reportui.js":"./js/reportui.js?v=badbadebc","./js/runs.js":"./js/runs.js?v=badbadebc","./js/signs.js":"./js/signs.js?v=badbadebc","./js/skier.js":"./js/skier.js?v=badbadebc","./js/sky.js":"./js/sky.js?v=badbadebc","./js/snowfx.js":"./js/snowfx.js?v=badbadebc","./js/stations.js":"./js/stations.js?v=badbadebc","./js/terrain.js":"./js/terrain.js?v=badbadebc","./js/village.js":"./js/village.js?v=badbadebc","./js/winter.js":"./js/winter.js?v=badbadebc"}}</script>
+<link rel="stylesheet" href="style.css?v=b664bf78e">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=b664bf78e","./js/brush.js":"./js/brush.js?v=b664bf78e","./js/core.js":"./js/core.js?v=b664bf78e","./js/dog.js":"./js/dog.js?v=b664bf78e","./js/dogpack.js":"./js/dogpack.js?v=b664bf78e","./js/dogs.js":"./js/dogs.js?v=b664bf78e","./js/fences.js":"./js/fences.js?v=b664bf78e","./js/forest.js":"./js/forest.js?v=b664bf78e","./js/friends.js":"./js/friends.js?v=b664bf78e","./js/gear.js":"./js/gear.js?v=b664bf78e","./js/hills.js":"./js/hills.js?v=b664bf78e","./js/landmarks.js":"./js/landmarks.js?v=b664bf78e","./js/lifts.js":"./js/lifts.js?v=b664bf78e","./js/lips.js":"./js/lips.js?v=b664bf78e","./js/lines.js":"./js/lines.js?v=b664bf78e","./js/link.js":"./js/link.js?v=b664bf78e","./js/map.js":"./js/map.js?v=b664bf78e","./js/parks.js":"./js/parks.js?v=b664bf78e","./js/parts.js":"./js/parts.js?v=b664bf78e","./js/people.js":"./js/people.js?v=b664bf78e","./js/physics.js":"./js/physics.js?v=b664bf78e","./js/report.js":"./js/report.js?v=b664bf78e","./js/reportui.js":"./js/reportui.js?v=b664bf78e","./js/runs.js":"./js/runs.js?v=b664bf78e","./js/signs.js":"./js/signs.js?v=b664bf78e","./js/skier.js":"./js/skier.js?v=b664bf78e","./js/sky.js":"./js/sky.js?v=b664bf78e","./js/snowfx.js":"./js/snowfx.js?v=b664bf78e","./js/stations.js":"./js/stations.js?v=b664bf78e","./js/terrain.js":"./js/terrain.js?v=b664bf78e","./js/village.js":"./js/village.js?v=b664bf78e","./js/winter.js":"./js/winter.js?v=b664bf78e"}}</script>
 </head>
 <body data-state="load">
 <canvas id="view" aria-label="Ski game"></canvas>
@@ -24,7 +24,7 @@
 <div id="nub" hidden><i id="knob"></i></div>
 
 <main id="home" hidden>
-  <header><h1>Alpine Meadows</h1><p>Beta 3425e4c. To test: the turnaround at the top of Scott, and Scott Ridge</p><p><a href="../">Go to the normal game</a></p></header>
+  <header><h1>Alpine Meadows</h1><p>Beta b88859a. To test: Scott Ridge and a gentler hairpin above Winter Road (check the grade)</p><p><a href="../">Go to the normal game</a></p></header>
   <aside id="snowcard" aria-labelledby="repday">
     <div class="head"><h2>Snow report</h2><span id="repday"></span><button id="repon" role="switch" aria-checked="true" aria-label="Use the snow report"><i></i><b>On</b></button></div>
     <dl id="repnums"></dl>
@@ -66,10 +66,10 @@
 <section id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howhead"><div class="in" tabindex="-1">
   <h2 id="howhead">How to ski</h2>
   <ul>
-    <li><img src="tex/how-push.webp?v=badbadebc" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowUp KeyW">↑</kbd></span>Push off</h3><p class="tap">Drag up</p><p>Hold to get moving. Keep holding to tuck and go faster.</p></li>
-    <li><img src="tex/how-turn.webp?v=badbadebc" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowLeft KeyA">←</kbd><kbd data-k="ArrowRight KeyD">→</kbd></span>Turn</h3><p class="tap">Drag sideways</p><p>Hold to carve. Turning across the hill slows you down.</p></li>
-    <li><img src="tex/how-brake.webp?v=badbadebc" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowDown KeyS">↓</kbd></span>Brake</h3><p class="tap">Brake button</p><p>Hold to slow down and stop.</p></li>
-    <li><img src="tex/how-jump.webp?v=badbadebc" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="Space">Space</kbd></span>Jump</h3><p class="tap">Jump button</p><p>Hold, then let go. Hold longer to jump higher.</p></li>
+    <li><img src="tex/how-push.webp?v=b664bf78e" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowUp KeyW">↑</kbd></span>Push off</h3><p class="tap">Drag up</p><p>Hold to get moving. Keep holding to tuck and go faster.</p></li>
+    <li><img src="tex/how-turn.webp?v=b664bf78e" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowLeft KeyA">←</kbd><kbd data-k="ArrowRight KeyD">→</kbd></span>Turn</h3><p class="tap">Drag sideways</p><p>Hold to carve. Turning across the hill slows you down.</p></li>
+    <li><img src="tex/how-brake.webp?v=b664bf78e" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowDown KeyS">↓</kbd></span>Brake</h3><p class="tap">Brake button</p><p>Hold to slow down and stop.</p></li>
+    <li><img src="tex/how-jump.webp?v=b664bf78e" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="Space">Space</kbd></span>Jump</h3><p class="tap">Jump button</p><p>Hold, then let go. Hold longer to jump higher.</p></li>
   </ul>
   <footer><p>Follow the yellow arrow to your run, then to a chairlift. Stop beside the lift to ride back up.</p><button id="howgo" class="main">Got it</button></footer>
 </div></section>
@@ -130,6 +130,6 @@
 // If part of the game does not arrive, try once more, then say so.
 addEventListener('error', e => { if (e.target?.tagName !== 'SCRIPT') return; let again = false; try { again = !sessionStorage.alpineRetry; sessionStorage.alpineRetry = 1; } catch { /* private window */ } if (again) return void setTimeout(() => location.reload(), 600); document.getElementById('load').classList.add('bad'); document.getElementById('loadmsg').textContent = 'The mountain did not finish loading. Check your connection, then reload the page.'; }, true);
 </script>
-<script type="module" src="js/main.js?v=badbadebc"></script>
+<script type="module" src="js/main.js?v=b664bf78e"></script>
 </body>
 </html>
