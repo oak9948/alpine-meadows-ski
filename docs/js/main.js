@@ -48,7 +48,7 @@ async function boot() {
   say(.74, 'Planting every tree'); await rest(); F.plant(R, scene); Br.sow(scene, F.leaves()); say(.82, 'Hanging the chairs'); await rest(); lifts = game.lifts = Lf.build(scene); Rn.connect(lifts); for (const L of lifts) L.t = Math.random() * 60;
   say(.88, 'Opening the lodge'); await rest(); Vi.build(scene, lifts); Vi.boulders(scene); Pk.plan(Rn.run); Lm.build(scene, Vi.solids); Wi.build(scene, Vi.solids); for (const s of [...Lf.solids, ...Vi.solids]) gridIn(solidGrid, s);
   say(.93, 'Waiting for first chair'); await rest(); hero = new K.Skier(scene, { pal: K.PALETTES[mem.get('jacket', 0)] || K.PALETTES[0], level: 0 }); crowd = new Pe.Crowd(scene, touch ? 34 : 72); standing = new Pe.Standing(scene); trails = new Fx.Trails(R, touch ? 2048 : 4096); trails.solid = (x, z, C) => { const L = []; for (const s of nearby(x + C / 2, z + C / 2)) { const d = rockWellD(s), r = rockWellR(s); if (d > .004 && Math.abs(s.x - x - C / 2) < C / 2 + r && Math.abs(s.z - z - C / 2) < C / 2 + r) L.push({ x: s.x, z: s.z, r, d }); } return L; }; spray = new Fx.Spray(scene, touch ? 3600 : 9000); flakes = new Fx.Flakes(scene); post = new Sky.Post(R, touch ? 2 : 4); sunMap = new Sky.SunMap(R, F.trees, touch ? 2 : 1);
-  game.body = new Body(hits, wells); game.body.allowed = inRing; game.body.stone = Vi.rocks.rise; game.body.thin = Fe.touch; gear = game.gear = new Gear(scene, hero); say(.96, 'Laying the snow'); await rest(); Lines.init({ game, mem, called, hours: Sky.HOURS, say, map: () => pick?.T && choose(pick), cut: (x, z, h) => { const b = game.body; ride = null; A.start(); b.place(x, z, h); prev.copy(b.p); upN.copy(b.n); tracks = [{}, {}]; hero.rig.s.init = 0; gear.reset(); rise = { t: 1, T: 0 }; tumble.on = false; tap = null; } }); layFrom(); Map2.init(); Map2.parkMarks.push(...Pk.parks); Lm.paintMap(Map2.draw); ui(); size(); game.ready = true; const big = lifts.filter(l => l.seats && l.length > 900).sort((a, b) => b.top.g - a.top.g); goHome(lifts.find(l => l.name === mem.get('lift', '')) || big.find(l => !l.closed) || big[0]); /* the highest chair that is running, until you pick one yourself */ say(1); render(.016); show('home'); $('load').hidden = true; kennel(); meet();
+  game.body = new Body(hits, wells); game.body.allowed = inRing; game.body.stone = Vi.rocks.rise; game.body.thin = Fe.touch; gear = game.gear = new Gear(scene, hero); say(.96, 'Laying the snow'); await rest(); Lines.init({ game, mem, called, hours: Sky.HOURS, say, map: () => pick?.T && choose(pick), cut: (x, z, h) => { const b = game.body; ride = null; A.start(); b.place(x, z, h); prev.copy(b.p); upN.copy(b.n); tracks = [{}, {}]; hero.rig.s.init = 0; resetGesture(); gear.reset(); rise = { t: 1, T: 0 }; tumble.on = false; } }); layFrom(); Map2.init(); Map2.parkMarks.push(...Pk.parks); Lm.paintMap(Map2.draw); ui(); size(); game.ready = true; const big = lifts.filter(l => l.seats && l.length > 900).sort((a, b) => b.top.g - a.top.g); goHome(lifts.find(l => l.name === mem.get('lift', '')) || big.find(l => !l.closed) || big[0]); /* the highest chair that is running, until you pick one yourself */ say(1); render(.016); show('home'); $('load').hidden = true; kennel(); meet();
   let last = performance.now(), broke = 0; new ResizeObserver(size).observe(document.documentElement); R.setAnimationLoop(now => { if (game.hold || !due(now, last)) return; const raw = (now - last) / 1000; last = now; if (raw > .1 && ride && Friends.list.length) { const e = (raw - .05) * ride.rate; ride.L.t += e; ride.t += e; } /* your friends saw the chair go on while you looked at another window */ try { frame(Math.min(.05, raw)); } catch (e) { if (broke++ % 600 === 0) console.error(e); } /* one bad picture must not stop the game */ pace(raw); });
 }
 // ---------- how often to draw, and how sharp: enough to look right, and no more ----------
@@ -111,7 +111,7 @@ function show(st) {
   game.state = st; document.body.dataset.state = st; for (const id of ['home', 'board', 'hud', 'pause', 'map', 'done', 'rideui', 'lineui']) $(id).hidden = !(SCREENS[st] || []).includes(id); keys.clear(); held.brake = held.jump = 0; stick.id = null; $('nub').hidden = true; $('labels').hidden = st !== 'ski'; if (st !== 'ski') { if (st !== 'ride') A.quiet(); $('note').hidden = true; } }
 const shownText = {}, put = (id, x) => { if (shownText[id] !== x) { shownText[id] = x; $(id).textContent = x; } }; // the page is only touched when a number changes
 const feet = m => (game.units === 'mph' ? Math.round(m * 3.28084) : Math.round(m)).toLocaleString('en-US') + (game.units === 'mph' ? ' ft' : ' m'), fast = v => Math.round(v * (game.units === 'mph' ? 2.23694 : 3.6)) + (game.units === 'mph' ? ' mph' : ' km/h'), clock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
-function stand(L) { const s = Friends.spot(L.spawn); top = L; game.body.place(s.x, s.z, Math.atan2(s.dx, -s.dz)); prev.copy(game.body.p); upN.copy(game.body.n); tracks = [{}, {}]; camP.set(0, 0, 0); camH = game.body.h; hero.rig.s.init = 0; gear.reset(); rise = { t: 1, T: 0 }; freshen(); }
+function stand(L) { const s = Friends.spot(L.spawn); top = L; game.body.place(s.x, s.z, Math.atan2(s.dx, -s.dz)); prev.copy(game.body.p); upN.copy(game.body.n); tracks = [{}, {}]; camP.set(0, 0, 0); camH = game.body.h; hero.rig.s.init = 0; resetGesture(); gear.reset(); rise = { t: 1, T: 0 }; freshen(); }
 const freshen = () => { crowd.busy = clamp((1 - game.c.closed.size * .10 - game.c.snowing * .15) * (top?.closed ? .4 : 1), .12, 1); if (!crowd.at || crowd.at.distanceTo(game.body.p) > 260) crowd.scatter(game.body.p); }; // only after a cut: people you can already see stay put
 /** A chair's name as it is shown: one that is still rough says so. */
 const BETA = new Set(['Scott']), called = L => L.name + (BETA.has(L.name) ? ' (beta)' : '');
@@ -144,9 +144,11 @@ const rv = { x: 0, z: 0, s: .2, fit: .2 }; // where a run goes, drawn on the boa
 function route(L, r) { const c = $('route'); if (!c.clientHeight || !r) return; const s = L.spawn, box = { pts: [...r.pts, [s.x, s.z]] }; rv.fit = .1; Map2.show(c, box, rv, 260); rv.fit = rv.s * .9; Map2.draw(c, { pick: r, me: { p: s, h: Math.atan2(s.dx, -s.dz) }, others: Friends.spots() }, rv); }
 const tooFar = (L, r) => { const s = L.spawn, n = Rn.near(r, s.x, s.z, r.length * .35), p = G.pointOn(r, n.s); return n.d > 230 || G.heightBase(p.x, p.z) > G.heightBase(s.x, s.z) + 3; };
 function begin(L, r = null) { pick = r; if (r && tooFar(L, r)) { const p = G.pointOn(r, Rn.startOf(r)); return startAt(p, L.name, `Top of ${r.name}`); } const s = L.spawn; let p = s; if (r) { const n = Rn.near(r, s.x, s.z, r.length * .35), q = G.pointOn(r, Math.min(r.length, n.s + 18 + n.d * .3)), a = q.x - s.x, b = q.z - s.z, l = Math.hypot(a, b) || 1; p = { x: s.x, z: s.z, dx: a / l, dz: b / l }; } startAt(p, L.name, touch ? 'Drag to steer. Pull up to push, down to brake.' : 'Push with the up arrow.'); }
-function startAt(p0, from, msg = '', exact = false) { const p = exact ? p0 : Friends.spot(p0); A.start(); const b = game.body; b.place(p.x, p.z, Math.atan2(p.dx, -p.dz)); b.falls = 0; prev.copy(b.p); upN.copy(b.n); trip = { t: 0, top: b.p.y, drop: 0, max: 0, runs: [], from, moved: false, air: 0, start: p0, pick, ctx: {} }; tracks = [{}, {}]; camP.set(0, 0, 0); camH = b.h; hero.rig.s.init = 0; dust = 0; gear.reset(); rise = { t: 1, T: 0 }; tumble.on = false; lastRun = undefined; inp.steer = 0; freshen(); show('ski'); say(msg, 4); }
+function startAt(p0, from, msg = '', exact = false) { const p = exact ? p0 : Friends.spot(p0); A.start(); const b = game.body; b.place(p.x, p.z, Math.atan2(p.dx, -p.dz)); b.falls = 0; prev.copy(b.p); upN.copy(b.n); trip = { t: 0, top: b.p.y, drop: 0, max: 0, runs: [], from, moved: false, air: 0, start: p0, pick, ctx: {} }; tracks = [{}, {}]; camP.set(0, 0, 0); camH = b.h; hero.rig.s.init = 0; resetGesture(); lens.snow = 0; dust = 0; gear.reset(); rise = { t: 1, T: 0 }; tumble.on = false; lastRun = undefined; inp.steer = 0; freshen(); show('ski'); say(msg, 4); }
 const lineUp = L => Lines.join(L) || boardLift(L); // into the line if there is one, or else straight to the chair
-function boardLift(L, at, place = 0) { L = L.parent || L; at ||= Friends.chair(L); const k = Math.ceil((L.on - L.phase) / L.gap); ride = { L, t: at ? at.t : k * L.gap + L.phase, seat: at ? at.seat : place, look: 0, pitch: 0, rate: clamp(L.upT / 62, 1, 5), off: L.stop && (game.c.report.midOnly || mem.get('off', 'top') === 'mid') ? 'mid' : 'top' }; $('ridename').textContent = called(L); $('offs').hidden = !L.stop; getOff(ride.off); show('ride'); A.start(); say(at?.name ? `On the chair with ${at.name}` : '', 3); }
+function boardLift(L, at, place = 0) {
+  gear.reset(); rise = { t: 1, T: 0 }; hero.rig.s.init = 0; game.body.down = 0; tap = null;
+  L = L.parent || L; at ||= Friends.chair(L); const k = Math.ceil((L.on - L.phase) / L.gap); ride = { L, t: at ? at.t : k * L.gap + L.phase, seat: at ? at.seat : place, look: 0, pitch: 0, rate: clamp(L.upT / 62, 1, 5), off: L.stop && (game.c.report.midOnly || mem.get('off', 'top') === 'mid') ? 'mid' : 'top' }; $('ridename').textContent = called(L); $('offs').hidden = !L.stop; getOff(ride.off); show('ride'); A.start(); say(at?.name ? `On the chair with ${at.name}` : '', 3); }
 /** Lifts with a station halfway let you choose where to get off, until the chair has gone past it. */
 function getOff(w) { if (!ride?.L.stop) { $('skip').textContent = 'Skip to the top'; return; } if (ride.t > ride.L.midT - 2) w = 'top'; ride.off = w; mem.set('off', w); $('offmid').setAttribute('aria-pressed', w === 'mid'); $('offtop').setAttribute('aria-pressed', w === 'top'); $('offmid').disabled = ride.t > ride.L.midT - 2; $('skip').textContent = w === 'mid' ? 'Skip to the mid-station' : 'Skip to the top'; }
 function endRide() { const L = ride.L, m = ride.off === 'mid' && L.stop; ride = null; openBoard(m || L); }
@@ -167,26 +169,58 @@ function fillList() { const q = $('find').value.trim().toLowerCase(); $('runlist
 // ---------- each frame ----------
 function frame(dt) {
   const b = game.body, st = game.state, still = st === 'pause' && !Friends.list.length; /* your pause does not stop your friends */ if (!still) time += dt; U.uTime.value = time; if (!still) for (const L of lifts) L.t += dt * (ride?.L === L ? ride.rate : Friends.rate(L) || Lines.rate(L) || (L.closed ? 0 : 1)); if (ride && st === 'ride') ride.t += dt * ride.rate; Friends.clocks(dt); if (st === 'line') { Lines.step(dt); if (game.state === 'line') A.ride(1); }
-  if (st === 'ski') { read(); acc += dt; if (gear.busy || rise.t < rise.T) { acc = 0; prev.copy(b.p); } while (acc >= DT) { prev.copy(b.p); b.step(inp); events(); acc -= DT; if (game.state !== 'ski') break; } play(dt); }
+  if (st === 'ski') { read(); acc += dt; if (gear.busy || rise.t < rise.T) { acc = 0; prev.copy(b.p); } while (acc >= DT) { prev.copy(b.p); b.step(inp); events(); acc -= DT; if (game.state !== 'ski') break; } }
   if (!still && st !== 'map') { if (st === 'ski' || st === 'ride') crowd.at?.copy(st === 'ski' ? b.p : cam.position); crowd.update(dt, cam, st === 'ride' ? { p: cam.position, down: 1, speed: 0 } : st === 'pause' || st === 'line' ? { p: b.p, down: 1, speed: 0 } : b, { trails, board: Lf.board, others: Friends.list }); standing.update(dt, cam); spray.update(dt); }
-  Fe.update(dt, cam.position); drawHero(dt); if (st === 'ski' || st === 'pause') { gear.update(st === 'ski' ? dt : 0); if (gear.found) { A.tick(.22); say('Found your ' + gear.found, 1.2); gear.found = null; } } view(dt); Friends.update(dt); if (!still && st !== 'map') Dogs.update(dt); goggles(dt); render(dt); Friends.tags(cam); if (st === 'map' && Friends.list.length) drawMap(); if (sayT > 0 && (sayT -= dt) <= 0) $('note').hidden = true;
+  Fe.update(dt, cam.position);
+  goggles(dt);
+  drawHero(st === 'pause' || st === 'map' ? 0 : dt);
+  if (st === 'ski') {
+    play(dt);
+    gear.update(dt);
+    if (gear.found) { A.tick(.22); say('Gear back on', 1.2); gear.found = false; }
+  }
+  view(dt); Friends.update(dt); if (!still && st !== 'map') Dogs.update(dt); render(dt); Friends.tags(cam); if (st === 'map' && Friends.list.length) drawMap(); if (sayT > 0 && (sayT -= dt) <= 0) $('note').hidden = true;
 }
-const fwd = V(), lens = game.lens = { snow: 0, wipe: -1, told: false };
-function goggles(dt) { // snow lands on the lens as you ski; a glove clears it
-  const b = game.body, st = game.state; if (st !== 'ski' && st !== 'ride') { if (st === 'board') lens.snow = 0; return; } const s = b.speed; if (st === 'ski') lens.snow = Math.min(1, lens.snow + dt * ((game.wx.snow ? (.016 + s * .0011) * game.wx.snow : 0) + (b.down > 0 ? .35 : (b.soft * .5 + .06) * Math.abs(b.edge) * s * .0045)));
-  if (lens.wipe >= 0) { const was = lens.wipe; lens.wipe += dt / .55; if (was < .06) A.tick(.03); if (lens.wipe > 1.1) { lens.snow = 0; lens.wipe = -1; } } else if (touch && lens.snow > .7) wipe(); if (fpv && lens.snow > .55 && !lens.told && !touch) { lens.told = true; say('Press G to wipe your goggles', 3); }
+const fwd = V(), lens = game.lens = { snow: 0, wipe: -1, pending: false, told: false };
+function resetGesture() { lens.wipe = -1; lens.pending = false; tap = null; look = 0; acc = 0; }
+function wipe() {
+  if (['ski', 'ride', 'line'].includes(game.state) && !game.body.down && lens.wipe < 0 && lens.snow > .03) lens.pending = true;
 }
-const wipe = () => { if (lens.wipe < 0 && lens.snow > .03) lens.wipe = 0; };
+function goggles(dt) {
+  const b = game.body, st = game.state;
+  if (st === 'board') lens.snow = 0;
+  if (!['ski', 'ride', 'line'].includes(st)) return;
+  const s = b.speed;
+  if (st === 'ski') lens.snow = Math.min(1, lens.snow + dt * ((game.wx.snow ? (.016 + s * .0011) * game.wx.snow : 0) + (b.down > 0 ? .35 : (b.soft * .5 + .06) * Math.abs(b.edge) * s * .0045)));
+  if (st === 'ski' && b.down > 0) { lens.wipe = -1; lens.pending = false; return; }
+  if (touch && lens.snow > .7) wipe();
+  // Finish a push first. The glove, sound and cleared part of the lens share one clock.
+  if (lens.pending && (st !== 'ski' || (!b.air && !b.rail && b.plant <= 0 && !gear.busy && rise.t >= rise.T))) {
+    lens.pending = false; lens.wipe = 0; tap = null;
+  }
+  if (lens.wipe >= 0) {
+    const was = lens.wipe;
+    lens.wipe += dt / .96;
+    if (was < .34 && lens.wipe >= .34) {
+      A.tick(.03);
+      if ($('note').textContent === 'Press G to wipe your goggles') $('note').hidden = true;
+    }
+    if (was < .70 && lens.wipe >= .70) lens.snow = 0;
+    if (lens.wipe >= 1) lens.wipe = -1;
+  } else if (fpv && lens.snow > .55 && !lens.told && !touch) {
+    lens.told = true; say('Press G to wipe your goggles', 3);
+  }
+}
 let cullN = 0; const cullAt = V(1e9), cullBoards = () => { const p = cam.position; if (cullN++ % 12 && cullAt.distanceTo(p) < 40) return; cullAt.copy(p); cullBoardMeshes(Vi.signs.root, p); }; let signsUp = false; /** From some way off all signs are one thing to draw; one you are close to is drawn by itself. */ const closeBoards = () => { const r = Vi.signs.root; if (!r) return; if (!signsUp) { signsUp = true; gather(r); } for (const o of r.children) if (o.userData.far) o.visible = o.position.distanceTo(cam.position) < CLOSE + .05; };
 function render(dt) {
   if (game.state === 'map') return; if (post.w !== picture.w || post.h !== picture.h) { post.size(picture.w, picture.h); run.skip = 2; /* don't treat buffer allocation as sustained load */ } const c = ['home', 'ride'].includes(game.state) ? cam.position : game.body.p; cam.updateMatrixWorld(); cam.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); sun.aim(game.state === 'home' ? cam.position : hero.group.position, fwd); F.trees.focus(cam.position); Br.focus(cam.position); Vi.rocks.focus(cam.position); for (const q of lots) q.focus(cam.position); lookOut(cam); tidy(); cullBoards(); closeBoards(); F.eye.value.copy(game.state === 'ski' ? hero.group.position : cam.position).y += 1; terrain.updatePatches(cam); cables.pix.value = 2 * Math.tan(cam.fov * Math.PI / 360) / post.h; /* how wide one pixel is, a metre away */ Lf.update(time, cam.position, [...(ride ? [ride] : []), ...Friends.riders(), ...Dogs.riders()], fwd); trails.update(c);
-  sky.position.copy(cam.position); sky.drift(R); const f = post.h / (2 * Math.tan(cam.fov * Math.PI / 360)); spray.u.px.value = flakes.u.px.value = f; flakes.u.o.value.copy(cam.position); flakes.u.t.value = time; const o = post.out.uniforms; o.time.value = time % 7; o.gog.value.set(fpv ? 1 : 0, lens.snow, lens.wipe, cam.aspect); o.speed.value = calm || game.state !== 'ski' ? 0 : smooth(13, 30, game.body.speed) * .075; R.info.reset(); post.render(scene, cam);
+  sky.position.copy(cam.position); sky.drift(R); const f = post.h / (2 * Math.tan(cam.fov * Math.PI / 360)); spray.u.px.value = flakes.u.px.value = f; flakes.u.o.value.copy(cam.position); flakes.u.t.value = time; const o = post.out.uniforms; o.time.value = time % 7; o.recovery.value = game.state === 'ski' ? gear.fade : 0; o.gog.value.set(fpv ? 1 : 0, lens.snow, K.stroke(lens.wipe), cam.aspect); o.speed.value = calm || game.state !== 'ski' ? 0 : smooth(13, 30, game.body.speed) * .075; R.info.reset(); post.render(scene, cam);
 }
 function read() {
   const k = (...a) => a.some(x => keys.has(x)) ? 1 : 0; let s = k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), br = k('ArrowDown', 'KeyS') || held.brake, pu = k('ArrowUp', 'KeyW'), ju = k('Space') || held.jump;
   if (stick.id !== null) { s = clamp(stick.x / 55, -1, 1); if (Math.abs(s) < .08) s = 0; if (stick.y < -30) pu = 1; if (stick.y > 38) br = 1; }
   const p = navigator.getGamepads?.()?.[0]; if (p) { if (Math.abs(p.axes[0]) > .12) s = p.axes[0]; br ||= p.buttons[6]?.value || 0; pu ||= p.buttons[7]?.pressed || p.axes[1] < -.6 ? 1 : 0; ju ||= p.buttons[0]?.pressed ? 1 : 0; }
-  const o = Math.sign(inp.steer), n = Math.sign(s); if (n && n !== o && game.body.speed > 3.5 && !game.body.air && (!tap || tap.t > .8)) tap = { g: n, t: 0 }; inp.steer = s; inp.brake = +br; inp.push = pu; inp.jump = ju;
+  const o = Math.sign(inp.steer), n = Math.sign(s); if (n && n !== o && game.body.speed > 3.5 && !game.body.air && !game.body.rail && !game.body.down && lens.wipe < 0 && (!tap || tap.t > .8)) tap = { g: n, t: 0 }; inp.steer = s; inp.brake = +br; inp.push = pu; inp.handsBusy = lens.pending || lens.wipe >= 0; inp.jump = ju;
 }
 let breath = 1; const puff = (p, s, m) => spray.emit(p.x + (Math.random() - .5), p.y + .1 + Math.random() * .5, p.z + (Math.random() - .5), game.body.v.x * .5 + (Math.random() - .5) * s * 2, Math.random() * s, game.body.v.z * .5 + (Math.random() - .5) * s * 2, m);
 let shake = 0;
@@ -196,7 +230,7 @@ function events() {
   else if (e === 'thud') { A.thump(.25 + (b.land || 0) * .6, 85); shake = Math.max(shake, .35 * (b.land || 0)); for (let i = 0; i < 26; i++) puff(b.p, 2.2, i % 2); }
   else if (e === 'well') { say(touch ? 'Tree well! Pull up to climb out' : 'Tree well! Hold the up arrow to climb out', 5); A.thump(.4, 60); for (let i = 0; i < 40; i++) puff(b.p, 1.4, 1); }
   else if (e === 'rail') { A.tick(.3); A.grind?.(1); } else if (e === 'offrail') { A.grind?.(0); if (b.railT > .5) say(`${b.railT.toFixed(1)} s on the rail`, 2); } else if (e === 'land') { A.thump(.2 + b.land * .5, 110); shake = Math.max(shake, b.land * .5); for (let i = 0; i < 34 * b.land + 6; i++) puff(b.p, 2, i % 2); if (!b.down && b.trick >= 180) { say(`${b.trick}! ${b.airT.toFixed(1)} s of air`, 2.6); trip.tricks = Math.max(trip.tricks || 0, b.trick); } else if (b.airT > .7 && !b.down) say(b.airT.toFixed(1) + ' s of air', 2); trip.air = Math.max(trip.air, b.airT); }
-  else if (e === 'bump') A.thump(.35, 140); else if (e === 'rope' || e === 'pole') { A.thump(e === 'rope' ? .22 : .12, 210); const w = Fe.said(); if (w) say(w, 3.4); } else if (e === 'scrape') { A.thump(.24, 170); shake = Math.max(shake, .22); } else if (e === 'plant') setTimeout(() => A.tick(.08), 230); else if (e === 'up' || e === 'out') { tracks = [{}, {}]; prev.copy(b.p); rise = { t: 0, T: e === 'up' ? .75 : .5, q: hero.group.quaternion.clone(), p: hero.group.position.clone() }; if (e === 'up' && gear.lost) gear.gather(); if (e === 'out') say('Out. Give trees more room in deep snow', 3); } else if (e === 'edge') sendBack();
+  else if (e === 'bump') A.thump(.35, 140); else if (e === 'rope' || e === 'pole') { A.thump(e === 'rope' ? .22 : .12, 210); const w = Fe.said(); if (w) say(w, 3.4); } else if (e === 'scrape') { A.thump(.24, 170); shake = Math.max(shake, .22); } else if (e === 'up' || e === 'out') { tracks = [{}, {}]; prev.copy(b.p); rise = { t: 0, T: e === 'up' ? .75 : .5, q: hero.group.quaternion.clone(), p: hero.group.position.clone() }; if (e === 'up' && gear.lost) gear.gather(); if (e === 'out') say('Out. Give trees more room in deep snow', 3); } else if (e === 'edge') sendBack();
 }
 const gone = L => { const k = L.filter(o => !o.on && o.ski).length, p = L.filter(o => !o.on && !o.ski).length, w = (n, t) => n === 2 ? `both ${t}s` : n ? `a ${t}` : ''; return [w(k, 'ski'), w(p, 'pole')].filter(Boolean).join(' and '); };
 let rise = { t: 1, T: 0 }; const tumble = { on: false, q: new THREE.Quaternion(), lay: 0 };
@@ -209,20 +243,20 @@ function fan(b, dt) {
   while (c--) { const z = Math.random() * 1.35 - .60, k = Math.random() < .5 ? -1 : 1, m = Math.random() < smoke ? 1 : 0, u = Math.random(), o = sd ? sd * (.10 + Math.random() * .24) : k * (.10 + Math.random() * .10), th = (sd ? carve : .35) * (.5 + Math.random() * (1.2 + s * .20)) + plow * (Math.random() - .5) * 2.4, out = sd || k, keep = plow > .3 ? .55 + Math.random() * .5 : .38 + Math.random() * .40; spray.emit(b.p.x + tx * o + sx * z, b.p.y + .03 + Math.random() * .06, b.p.z + tz * o + sz * z, b.v.x * keep + rx * out * th, b.v.y * keep + .25 + u * Math.sqrt(u) * lift * (m ? .6 : 1), b.v.z * keep + rz * out * th, m); }
 }
 function play(dt) {
-  if (game.state !== 'ski') return; const b = game.body, s = b.speed, n = game.tick = (game.tick || 0) + 1; if (s > 1) trip.moved = true; if (trip.moved) trip.t += dt; trip.max = Math.max(trip.max, s); trip.drop = Math.max(trip.drop, trip.top - b.p.y); const fx = Math.sin(b.h), fz = -Math.cos(b.h), rx = Math.cos(b.h), rz = Math.sin(b.h), soft = b.soft, down = b.down > 0;
-  if (!b.air && !down && b.rock < .5) {
-    if (s > .5) for (const k of [0, 1]) { const o = (k ? .135 : -.135) * (1 + Math.abs(b.edge) * .2), w = .046 + .015 * b.wide + .05 * Math.abs(b.edge) + b.brake * .10 + soft * .035; trails.ski(tracks[k], b.p.x + rx * o - fx * .3, b.p.z + rz * o - fz * .3, rx, rz, w, clamp(.62 + soft * .4), clamp(.45 + Math.abs(b.edge) * .5 + soft * .5)); }
+  if (game.state !== 'ski') return; const b = game.body, s = b.speed, n = game.tick = (game.tick || 0) + 1; if (s > 1) trip.moved = true; if (trip.moved) trip.t += dt; trip.max = Math.max(trip.max, s); trip.drop = Math.max(trip.drop, trip.top - b.p.y); const fx = Math.sin(b.h), fz = -Math.cos(b.h), down = b.down > 0;
+  if (!b.air && !down && !b.rail && b.rock < .5 && !gear.busy && rise.t >= rise.T) {
+    if (s > .5) hero.rig.tracks(trails, tracks, hero.group, b);
     fan(b, dt);
   } else tracks = [{}, {}];
   if (down && s > 2) for (let i = 0; i < 3; i++) puff(b.p, 1.6, i % 2);
-  if (!fpv && s < 7 && (breath -= dt) < 0) { if (breath < -.6) breath = 2.6 + Math.random() * .6; const m = V(0, 1.60, -.17).applyMatrix4(hero.rig.m[3]).applyMatrix4(hero.group.matrixWorld); spray.emit(m.x, m.y, m.z, b.v.x * .90 + fx * .8, b.v.y * .9 - .12, b.v.z * .90 + fz * .8, 2); }
+  if (!fpv && s < 7 && (breath -= dt) < 0) { if (breath < -.6) breath = 2.6 + Math.random() * .6; const m = V(0, 1.60, -.17).applyMatrix4(hero.rig.m[3]).applyQuaternion(hero.group.quaternion).add(hero.group.position); spray.emit(m.x, m.y, m.z, b.v.x * .90 + fx * .8, b.v.y * .9 - .12, b.v.z * .90 + fz * .8, 2); }
   let ln = 0; if (n % 6 === 0) { nearLift = null; let nd = 36; for (const L of lifts) if (L.seats) { const d = Math.hypot(L.bottom.x - b.p.x, L.bottom.z - b.p.z); if (d < nd) { nd = d; nearLift = L; } } $('boardbtn').hidden = !nearLift; if (nearLift) $('boardbtn').firstChild.textContent = 'Ride ' + nearLift.name + Lines.tail(nearLift) + ' '; } if (nearLift) ln = 1; A.update(b, game.wx.snow ? .16 : .04, ln);
   if (n % 5 === 0) { const ri = G.runAt(b.p.x, b.p.z); let r = ri < 0 ? null : G.data.runs[ri], pre = ''; if (!r) { let bd = 90; for (const q of G.data.runs) { const d = Rn.near(q, b.p.x, b.p.z).d - q.w; if (d < bd) { bd = d; r = q; } } pre = r ? 'Near ' : ''; } const nm = r ? pre + r.name : 'Off piste', gr = b.rock > .5 ? 'Bare rock' : underfoot(b); if (nm + gr !== lastRun) { lastRun = nm + gr; $('run').textContent = nm; $('grade').textContent = gr; $('sym').replaceChildren(r ? badge(r.d) : ''); } if (r && !pre && s > 2 && !trip.runs.includes(r.name)) trip.runs.push(r.name); }
   put('speed', Math.round(s * (game.units === 'mph' ? 2.23694 : 3.6))); put('unit', game.units); if (n % 6 === 0) { put('clock', clock(trip.t)); put('drop', feet(trip.drop) + ' down'); } if (n % 4 === 0) Map2.mini($('mini'), b, trip.pick, Friends.spots());
   if (n % 6 === 0) { game.guide = Rn.guide(b, trip.pick, trip.ctx); const q = game.guide; $('guide').hidden = !q; if (q) { put('gkind', `${q.kind}, ${feet(Math.round(q.d / 5) * 5)}`); put('gname', q.name); } if (offRing(b.p.x, b.p.z) > 14) sendBack(); }
   if (game.guide) $('garrow').style.rotate = Math.atan2(game.guide.x - b.p.x, -(game.guide.z - b.p.z)) - b.h + 'rad';
   if (b.rock > .5 && !b.air && s > 2 && b.wob > .3 && time - warned > 3) { warned = time; say('Rock! Go straight and hold on', 1.4); } if (n % 8 === 0 && s > 6 && time - warned > 4 && !down && !b.air) for (let t = .5; t < 2.1; t += .2) { const x = b.p.x + b.v.x * t, z = b.p.z + b.v.z * t; if (G.rockAt(x, z) > .5 || hits(x, z, G.height(x, z), .5)?.why === 'Hit a boulder') { warned = time; say('Rocks ahead', 1.3); break; } }
-  floats(n); if (nearLift && s < 2.5 && trip.drop > 40 && !down) finish(nearLift);
+  floats(n); if (nearLift && s < 2.5 && trip.drop > 40 && !down && !gear.busy && rise.t >= rise.T) finish(nearLift);
 }
 // ---------- names floating over the runs ----------
 const pool = []; let shownL = []; const pv = V();
@@ -234,21 +268,39 @@ function floats(n) {
 // ---------- the skier on screen ----------
 const shown = V(), upN = V(0, 1, 0), lay = V(), q4 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), e4 = new THREE.Euler(); let fpv = false, look = 0;
 function drawHero(dt) {
-  const b = game.body, st = game.state, un = hero.un; dust = Math.max(0, dust - dt / 26); un.uDust.value = dust * .5 + (game.wx.snow ? .20 * game.wx.snow : 0); fpv = game.view === 2 && (st === 'ski' || st === 'ride' || st === 'line') && b.down <= 0; un.uFP.value = fpv ? 1 : 0;
-  if (st === 'ride') { Lf.chairFrame(ride.L, ride.t, m4); const L = ride.L, side = Math.min(ride.seat || 0, L.seats - 1) - (L.seats - 1) / 2; hero.pose(hero.q = { crouch: .3, sit: 1, time, look: clamp(-ride.look * .5, -.7, .7) }, dt); hero.group.position.set(side * .53, -L.hang - hero.rig.hip.y + .13, -hero.rig.hip.z + .02).applyMatrix4(m4); hero.group.quaternion.setFromRotationMatrix(m4); return; }
-  shown.lerpVectors(prev, b.p, st === 'ski' ? acc / DT : 1); if (b.air || b.down > 0) upN.lerp(b.air ? V(0, 1, 0).lerp(b.n, .5) : b.n, damp(12, dt)).normalize(); const sp = b.speed, hockey = b.brake * smooth(4.5, 9, sp), side = Math.abs(b.edge) > .1 ? Math.sign(b.edge) : 1; b.slide = (b.slide || 0) + (hockey * .95 * side - (b.slide || 0)) * damp(6, dt);
-  const sink = Math.min(.34, b.at.loose * .8) * (.62 * Math.exp(-sp / 6) + .20), p = shown.clone(), hd = b.h + b.slide; p.y -= b.air ? 0 : sink;
-  if (!b.air && !(b.down > 0)) { // lay the skis on the ground under their tips and tails
+  const b = game.body, st = game.state, un = hero.un; dust = Math.max(0, dust - dt / 26); un.uDust.value = dust * .5 + (game.wx.snow ? .20 * game.wx.snow : 0); fpv = game.view === 2 && (st === 'ski' || st === 'ride' || st === 'line') && b.down <= 0 && (!gear.busy || !gear.lost) && (rise.t >= rise.T || gear.busy); un.uFP.value = fpv ? 1 : 0;
+  if (st === 'ride') { Lf.chairFrame(ride.L, ride.t, m4); const L = ride.L, side = Math.min(ride.seat || 0, L.seats - 1) - (L.seats - 1) / 2; hero.pose(hero.q = { crouch: .3, sit: 1, time, wipe: lens.wipe, wide: b.wide, look: clamp(-ride.look * .5, -.7, .7) }, dt); hero.group.position.set(side * .53, -L.hang - hero.rig.hip.y + .13, -hero.rig.hip.z + .02).applyMatrix4(m4); hero.group.quaternion.setFromRotationMatrix(m4); return; }
+  shown.lerpVectors(prev, b.p, st === 'ski' ? acc / DT : 1); if (b.air || b.down > 0) upN.lerp(b.air ? V(0, 1, 0).lerp(b.n, .5) : b.n, damp(12, dt)).normalize(); const sp = b.speed, hockey = b.air || b.rail || b.down > 0 ? 0 : b.brake * smooth(4.5, 9, sp), side = Math.abs(b.edge) > .1 ? Math.sign(b.edge) : 1;
+  // Both bases slide across a narrow rail. A box is wide enough for parallel skis.
+  const angle = b.rail ? (b.rail.box ? b.edge * .9 : b.railSide * 1.06 + b.edge * .28) : hockey * .95 * side;
+  b.slide += (angle - b.slide) * damp(b.rail ? 16 : b.air ? 12 : 6, dt);
+  const sink = st === 'line' || b.rail || b.down > 0 ? 0 : Math.min(.46, b.sink), p = shown.clone(), hd = b.h + b.slide; p.y -= b.air ? 0 : sink;
+  if (b.rail) { upN.copy(b.n); p.addScaledVector(upN, b.rail.top || 0); }
+  else if (!b.air && !(b.down > 0)) { // lay the skis on the ground under their tips and tails
     const fx = Math.sin(hd), fz = -Math.cos(hd), y = (f, r) => G.height(p.x + fx * f - fz * r, p.z + fz * f + fx * r), y0 = y(0, 0), a = y(.72, 0), z = y(-.62, 0), sl = (a - z) / 1.34, sr = (y(0, .22) - y(0, -.22)) / .44; upN.copy(lay.set(-fx * sl + fz * sr, 1, -fz * sl - fx * sr).normalize().lerp(upN, Math.exp(-26 * dt))).normalize(); p.y += clamp((a * .62 + z * .72) / 1.34 - y0, 0, .10) * .9;
   }
-  Pe.frame(hero.group, p, hd, upN); if (tap && (tap.t += dt / .42) > 1) { if (!tap.d) tap = null; } if (tap && !tap.s && tap.t > .5) { tap.s = 1; if (!b.air) A.tick(.05); }
+  Pe.frame(hero.group, p, hd, upN);
+  if (b.air || b.rail || b.down > 0 || b.plant > 0 || (tap && (tap.t += dt / .42) > 1)) tap = null;
+  const push = b.plant > 0 && !b.air && !b.rail && !b.down ? 1 - b.plant : 0;
+  if (push >= .22 && (hero.q?.push || 0) < .22 && st === 'ski') A.tick(.08);
+  if (tap && !tap.s && tap.t > .5) { tap.s = 1; A.tick(.05); }
   const falling = b.down > 0, spin = falling ? b.w.length() : 0, getUp = rise.t < rise.T ? 1 - smooth(0, 1, (rise.t += dt) / rise.T) : 0;
-  hero.pose(hero.q = { brake: b.brake, slide: b.slide, crouch: (b.crouch || .22) + (b.load - 1) * .22 + (falling ? .3 : 0) + getUp * .6, lean: clamp(Math.atan((b.lat || 0) / 9.81) * .98 - b.slide * .30, -1, 1), edge: b.edge || 0, tuck: b.tuck || 0, wedge: b.brake * (1 - smooth(3.5, 7, sp)) * (sp > .3 ? 1 : .4), push: b.plant > 0 ? 1 - b.plant : 0, tap: tap ? [tap.g, tap.t] : null, air: b.air, lie: falling ? smooth(.3, 1, tumble.lay) * (b.still ? 1 : .55) : 0, look: (b.edge || 0) * -.22 - b.slide * .6, counter: -b.slide * .55, flail: falling ? clamp(.30 + spin * .09 + sp * .02) * (b.still ? .16 : 1) : Math.max(getUp * .3, (b.wob || 0) * .42), fp: fpv ? 1 : 0, fpLook: look - b.slide, time }, dt);
+  hero.pose(hero.q = {
+    brake: b.brake, slide: b.slide,
+    crouch: (b.crouch || .22) + (b.load - 1) * .22 + (falling ? .3 : 0) + getUp * .6,
+    lean: b.rail ? 0 : clamp(Math.atan((b.lat || 0) / 9.81) * .98 - b.slide * .30, -1, 1), edge: b.edge || 0, tuck: b.tuck || 0,
+    wedge: falling || b.air || b.rail ? 0 : b.brake * (1 - smooth(3.5, 7, sp)) * (sp > .3 ? 1 : .4),
+    push, tap: tap ? [tap.g, tap.t] : null, air: b.air,
+    lie: falling ? smooth(.3, 1, tumble.lay) * (b.still ? 1 : .55) : 0, look: (b.edge || 0) * -.08 + b.slide * .78, counter: b.slide * .55,
+    flail: falling ? clamp(.30 + spin * .09 + sp * .02) * (b.still ? .16 : 1) : Math.max(getUp * .3, (b.wob || 0) * .42),
+    wipe: lens.wipe, wide: b.wide, falling, rail: !!b.rail, time,
+  }, dt);
   if (falling) { // the body goes where the tumble takes it, turning about the hips, and ends up lying along the snow
     const g = hero.group; if (!tumble.on) { tumble.on = true; tumble.q.copy(g.quaternion); } g.quaternion.copy(b.q).multiply(tumble.q); tumble.lay = clamp(tumble.lay + dt * (b.still ? 3 : spin < 3.5 ? 1.7 : -2.5));
     if (tumble.lay > 0) { const sp1 = V(0, 1, 0).applyQuaternion(g.quaternion), bk = V(0, 0, 1).applyQuaternion(g.quaternion), rt = V(1, 0, 0).applyQuaternion(g.quaternion); sp1.addScaledVector(upN, -sp1.dot(upN)); if (sp1.lengthSq() < .02) sp1.copy(b.v).addScaledVector(upN, -b.v.dot(upN)).addScaledVector(bk, .01); sp1.normalize(); const face = Math.abs(bk.dot(upN)) > Math.abs(rt.dot(upN)) ? 0 : 1, sg = Math.sign((face ? rt : bk).dot(upN)) || 1, x = V(), z = V(); if (face) { x.copy(upN).multiplyScalar(sg); z.crossVectors(x, sp1); } else { z.copy(upN).multiplyScalar(sg); x.crossVectors(sp1, z); } g.quaternion.slerp(q4.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, sp1, z)), smooth(0, 1, tumble.lay)); }
-    const st = V(0, 1, 0).applyQuaternion(g.quaternion).dot(upN), hipH = lerp(.20, .74, smooth(.1, .95, st)) + (st < -.2 ? .22 * -st : 0) - Math.min(.16, b.at.loose * .4); g.position.copy(p).addScaledVector(upN, hipH).sub(V().copy(hero.rig.hip).applyQuaternion(g.quaternion)); if (!b.still) g.position.y += Math.max(0, b.p.y - G.height(b.p.x, b.p.z)) * .0;
-  } else { tumble.on = false; if (getUp > 0) { const g = hero.group; g.quaternion.slerp(rise.q, getUp); g.position.lerp(rise.p, getUp); } }
+    g.position.copy(p).addScaledVector(upN, .15 - Math.min(.12, b.at.loose * .32)).sub(V().copy(hero.rig.hip).applyQuaternion(g.quaternion));
+    hero.rig.support(g, G.height, b.at.loose);
+  } else { tumble.on = false; if (getUp > 0) { const g = hero.group; g.quaternion.slerp(rise.q, getUp); g.position.lerp(rise.p, getUp); hero.rig.support(g, G.height, b.at.loose, smooth(0, .25, getUp)); } }
 }
 let camP = V(), camL = V(), camH = 0, over = 0; const eyeW = V();
 function clearView(L) { // try places round the top station; mark each down for trees close by or in the way, and up for looking out over the hill
@@ -266,7 +318,7 @@ function view(dt) {
   } else if (st === 'line') fov = Lines.view(cam, hero, fpv, calm ? 0 : Math.sin(time * .2) * .04);
   else if (st !== 'map') {
     const f = V(Math.sin(b.h), 0, -Math.cos(b.h)); look += ((b.edge || 0) * .22 - look) * damp(3.5, dt);
-    if (fpv) { const g = hero.group; g.updateMatrixWorld(); eyeW.copy(hero.rig.eye).applyMatrix4(g.matrixWorld); cam.position.copy(eyeW); const h = b.h + look, sl = V(Math.sin(h), 0, -Math.cos(h)); sl.addScaledVector(upN, -sl.dot(upN)).normalize(); cam.up.set(0, 1, 0).applyAxisAngle(sl, calm ? 0 : hero.rig.s.th * .34); cam.position.addScaledVector(sl, -.10); cam.lookAt(cam.position.clone().add(sl).add(V(0, -.27, 0))); fov = 80 + Math.min(7, b.speed * .28); camP.copy(eyeW); camH = b.h; }
+    if (fpv) { const g = hero.group; g.updateMatrixWorld(); eyeW.copy(hero.rig.eye).applyMatrix4(g.matrixWorld); cam.position.copy(eyeW); const h = b.h + look, sl = V(Math.sin(h), 0, -Math.cos(h)); sl.addScaledVector(upN, -sl.dot(upN)).normalize(); cam.up.set(0, 1, 0).applyAxisAngle(sl, calm ? 0 : hero.rig.s.th * .34); cam.position.addScaledVector(sl, -.035); cam.lookAt(cam.position.clone().add(sl).add(V(0, -.30, 0))); fov = 80 + Math.min(7, b.speed * .28); camP.copy(eyeW); camH = b.h; }
     else {
       const vh = b.speed > 2.5 ? Math.atan2(b.v.x, -b.v.z) : b.h, dh = Math.atan2(Math.sin(vh - camH), Math.cos(vh - camH)); camH += dh * damp(b.down > 0 ? 1 : 3.4, dt); const c = V(Math.sin(camH), 0, -Math.cos(camH)), sl = clamp(-(c.x * upN.x + c.z * upN.z) / upN.y, -.5, .12), bd = st === 'board' || st === 'done', D = bd ? 5.0 : 3.75 + Math.min(1.15, b.speed * .046), o = bd ? camH + .5 : camH, w = V(shown.x - Math.sin(o) * D, 0, shown.z + Math.cos(o) * D);
       w.y = Math.max(shown.y + 1.66 - sl * D * .62, G.height(w.x, w.z) + 1.0); if (!camP.lengthSq() || camP.distanceTo(w) > 30) camP.copy(w); else { camP.addScaledVector(b.v, st === 'ski' ? dt * .93 : 0); camP.lerp(w, damp(7.5, dt)); } camP.y = Math.max(camP.y, G.height(camP.x, camP.z) + .7); cam.position.copy(camP); { let up = 0; for (const k of [.3, .5, .7, .85]) { const y = lerp(camP.y, shown.y + 1, k), h = G.height(lerp(camP.x, shown.x, k), lerp(camP.z, shown.z, k)) + .2; if (h > y) up = Math.max(up, (h - y) / (1 - k)); } over += (Math.min(up, 7) - over) * damp(up > over ? 10 : 2, dt); cam.position.y += over; } /* you dropped over an edge: look over it */ if (!calm) cam.position.y += Math.sin(time * 58) * (shake * .07 + (b.bump > .3 && !b.air ? Math.min(.012, b.speed * .0012) : 0));

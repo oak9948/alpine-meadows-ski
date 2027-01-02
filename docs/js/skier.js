@@ -1,6 +1,6 @@
 // The skier: one sculpted figure on a twenty-bone skeleton, posed from how the skis are being used.
 import { THREE, V, C, clamp, lerp, damp, smooth, bytes, std } from './core.js';
-let M; const Z = new THREE.Vector3(), ring = Array.from({ length: 256 }, () => new THREE.Vector3()); let ri = 0;
+let M; const ring = Array.from({ length: 256 }, () => new THREE.Vector3()); let ri = 0;
 const v = (x = 0, y = 0, z = 0) => ring[ri++ & 255].set(x, y, z), cp = a => v(a.x, a.y, a.z);
 export async function load(onByte) {
   const b = await bytes('data/skier.bin', onByte), n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), base = b.byteOffset + 4 + n; M = { J: {}, geo: [] };
@@ -63,49 +63,175 @@ const REST = { pelvis: V(0, .95, 0), spine: V(0, 1.08, .004), chest: V(0, 1.24, 
 const bx = new THREE.Vector3(), by = new THREE.Vector3(), bz = new THREE.Vector3(), Ba = new THREE.Matrix4(), Bb = new THREE.Matrix4(), T = new THREE.Matrix4();
 const basis = (o, d, s) => { bx.copy(d).normalize(); by.copy(s).addScaledVector(bx, -s.dot(bx)); if (by.lengthSq() < 1e-8) by.set(bx.y, bx.z, bx.x).addScaledVector(bx, -(bx.x * bx.y + bx.y * bx.z + bx.z * bx.x)); by.normalize(); bz.crossVectors(bx, by); return o.makeBasis(bx, by, bz); };
 const eu = new THREE.Euler(), Qp = new THREE.Quaternion(), Qc = new THREE.Quaternion(), Qs = new THREE.Quaternion(), Qh = new THREE.Quaternion(), Qf = new THREE.Quaternion();
+// Distances from the centre of the grip in the baked figure, in metres.
+const POLE = 1.105;
+function snowContact(d, height, plant) {
+  const down = clamp((height + .012) / POLE, 0, 1);
+  if (-d.y <= down && !plant) return;
+  const y = Math.max(-down, lerp(d.y, -down, plant)), h = Math.hypot(d.x, d.z);
+  if (h < 1e-6) d.z = 1;
+  const k = Math.sqrt(1 - y * y) / (h < 1e-6 ? 1 : h);
+  d.set(d.x * k, y, d.z * k);
+}
+
+// Swing the shaft to the outside tangent of the clothed leg. In the vertical
+// plane containing its fore/aft motion, each section of the leg is a circle.
+// Solve for sideways tilt, keeping the grip fixed and the shaft rigid.
+function clearLeg(d, palm, side, hip, knee, ankle, foot, rotation) {
+  const h = Math.hypot(d.y, d.z);
+  if (h < .001) return;
+  const y = d.y / h, z = d.z / h;
+  let out = side * d.x;
+  function miss(x, dy, dz, radius) {
+    const along = dy * y + dz * z, across = dy * z - dz * y;
+    if (along <= .01 || along > POLE + radius || Math.abs(across) >= radius) return;
+    const r = Math.sqrt(radius * radius - across * across), dist2 = along * along + x * x;
+    if (along * out - x * Math.sqrt(1 - out * out) >= r) return;
+    out = Math.max(out, Math.min(.99, (x * Math.sqrt(Math.max(0, dist2 - r * r)) + along * r) / dist2));
+  }
+  for (let j = 0; j <= 8; j++) {
+    const a = j < 4 ? hip : knee, b = j < 4 ? knee : ankle, t = (j < 4 ? j : j - 4) * .25;
+    miss(side * (lerp(a.x, b.x, t) - palm.x), lerp(a.y, b.y, t) - palm.y, lerp(a.z, b.z, t) - palm.z, .132);
+  }
+  // Keep the basket outside the boot and the flared ski tail as well.
+  for (let j = -7; j <= 6; j++) {
+    const a = v(0, -.023, j * .13).applyQuaternion(rotation).add(foot);
+    miss(side * (a.x - palm.x), a.y - palm.y, a.z - palm.z, .142);
+  }
+  if (out > side * d.x) {
+    const k = Math.sqrt(1 - out * out);
+    d.set(side * out, y * k, z * k);
+  }
+}
+
+// The arm goes up, brushes from the far temple to the near one and comes down.
+export const stroke = phase => smooth(.34, .70, phase);
 export class Rig {
-  constructor() { this.m = Array.from({ length: 20 }, () => new THREE.Matrix4()); this.u = { value: this.m }; this.s = { c: .3, e: 0, t: 0, th: 0, w: 0, look: 0, a: 0, h: [V(), V()], pd: [V(0, -1, 0), V(0, -1, 0)], pv: [V(), V()], hp: [V(), V()], hv: [V(), V()], tw: [0, 0], tip: [1.4, 1.4], bk: .05, init: 0 }; this.eye = V(); this.hip = V(); this.tips = [V(), V()]; }
+  constructor() { this.m = Array.from({ length: 20 }, () => new THREE.Matrix4()); this.u = { value: this.m }; this.s = { c: .3, e: 0, t: 0, th: 0, w: 0, look: 0, a: 0, h: [V(), V()], pd: [V(0, -1, 0), V(0, -1, 0)], pv: [V(), V()], hp: [V(), V()], hv: [V(), V()], tw: [0, 0], tip: [1.4, 1.4], init: 0 }; this.eye = V(); this.hip = V(); this.tips = [V(), V()]; }
+  // During a tumble the hip is not always the lowest part of the skier.
+  // Probe the hard points of the posed body against the actual slope.
+  support(group, height, soft, weight = 1) {
+    let lift = -Infinity;
+    const probe = (point, radius) => {
+      point.applyQuaternion(group.quaternion).add(group.position);
+      lift = Math.max(lift, height(point.x, point.z) + radius - point.y);
+    };
+    probe(cp(this.hip), .15);
+    probe(v(0, 1.34, .01).applyMatrix4(this.m[2]), .16);
+    probe(v(0, 1.665, -.012).applyMatrix4(this.m[3]), .145);
+    for (let i = 0; i < 2; i++) {
+      const side = i ? 'R' : 'L';
+      probe(cp(M.J['sh' + side]).applyMatrix4(this.m[4 + i]), .083);
+      probe(cp(M.J['el' + side]).applyMatrix4(this.m[6 + i]), .077);
+      probe(cp(M.J['wr' + side]).applyMatrix4(this.m[8 + i]), .065);
+      probe(cp(M.J['kn' + side]).applyMatrix4(this.m[12 + i]), .095);
+      probe(cp(M.J['an' + side]).applyMatrix4(this.m[14 + i]), .10);
+    }
+    group.position.y += Math.max(0, lift - Math.min(.12, soft * .32)) * weight;
+  }
+  // Draw the tracks from the posed bases, including wedge and hockey stop angles.
+  tracks(trails, tracks, group, b) {
+    const w = .046 + .015 * (b.wide || 0) + .05 * Math.abs(b.edge) + (b.brake || 0) * .10 + (b.soft || 0) * .035;
+    for (let i = 0; i < 2; i++) {
+      const ski = this.m[16 + i], p = v(i ? .115 : -.115, -.044, .30).applyMatrix4(ski).applyQuaternion(group.quaternion).add(group.position);
+      const right = v(1, 0, 0).transformDirection(ski).applyQuaternion(group.quaternion);
+      right.y = 0; right.normalize();
+      trails.ski(tracks[i], p.x, p.z, right.x, right.z, w, clamp(.62 + (b.soft || 0) * .4), clamp(.45 + Math.abs(b.edge) * .5 + b.soft * .5));
+    }
+  }
   turn(i, a, q, p) { this.m[i].makeRotationFromQuaternion(q).setPosition(p).multiply(T.makeTranslation(-a.x, -a.y, -a.z)); } // rest joint a goes to p, turned by q
   bone(i, a, d0, s0, p, d, s) { basis(Ba, d, s); basis(Bb, d0, s0).transpose(); this.m[i].multiplyMatrices(Ba, Bb).setPosition(p).multiply(T.makeTranslation(-a.x, -a.y, -a.z)); }
   /** crouch 0..1, lean in radians (+ right), edge -1..1, tuck, wedge, push 0..1 through a double pole push, tap [side,0..1] a pole plant, air, sit on a chair, flail in a fall */
   pose(q, dt) {
-    const S = this.s, J = M.J, k = r => S.init ? damp(r, dt) : 1, tm = q.time || 0; S.c += (clamp(q.crouch) - S.c) * k(11); S.e += ((q.edge || 0) - S.e) * k(9); S.t += ((q.tuck || 0) - S.t) * k(5); S.th += (clamp(q.lean || 0, -1.05, 1.05) - S.th) * k(10); S.w += ((q.wedge || 0) - S.w) * k(6); S.look += ((q.look || 0) - S.look) * k(5); S.a += ((q.air ? 1 : 0) - S.a) * k(8);
-    S.li = (S.li || 0) + ((q.lie || 0) - (S.li || 0)) * k(4.5); const li = S.li, c = S.c * (1 - li * .9), e = S.e, t = S.t, th = S.th, ae = Math.abs(e), side = Math.sign(e) || 1, sit = q.sit || 0, fl = q.flail || 0, pu = q.push || 0, a = S.a, n = (i, f = 1) => Math.sin(tm * f * 5.1 + i * 2.4) * .6 + Math.sin(tm * f * 8.3 + i * 5.1) * .4;
+    const S = this.s, J = M.J, k = r => S.init ? damp(r, dt) : 1, tm = q.time || 0; S.c += (clamp(q.crouch ?? .22) - S.c) * k(11); S.e += ((q.edge || 0) - S.e) * k(9); S.t += ((q.tuck || 0) - S.t) * k(5); S.th += (clamp(q.lean || 0, -1.05, 1.05) - S.th) * k(10); S.w += ((q.wedge || 0) - S.w) * k(6); S.look += ((q.look || 0) - S.look) * k(5); S.a += ((q.air ? 1 : 0) - S.a) * k(8);
+    S.li = (S.li || 0) + ((q.lie || 0) - (S.li || 0)) * k(4.5); const phase = q.wipe ?? -1, reach = smooth(0, .34, phase) * (1 - smooth(.70, 1, phase)), sweep = stroke(phase);
+    const pu = q.air || q.lie || q.sit || q.rail || q.falling ? 0 : q.push || 0, pushing = smooth(0, .16, pu) * (1 - smooth(.76, 1, pu));
+    const li = S.li, c = lerp(S.c, .27, pushing) * (1 - li * .9) * (1 - .28 * reach), e = S.e, t = S.t * (1 - reach * .75) * (1 - pushing), th = q.rail || q.sit ? 0 : S.th, ae = Math.abs(e), side = Math.sign(e) || 1, sit = q.sit || 0, fl = q.flail || 0, a = q.air ? S.a : 0, n = (i, f = 1) => Math.sin(tm * f * 5.1 + i * 2.4) * .6 + Math.sin(tm * f * 8.3 + i * 5.1) * .4;
+    // A wobble throws the arms out, but only a fall can pull a boot off the snow.
+    const loose = q.falling || li > .15 ? fl : 0, wedge = q.rail || q.air ? 0 : S.w;
     const pw = pu ? (pu < .22 ? pu / .22 : pu < .62 ? 1 - (pu - .22) / .4 * 2 : -1 + (pu - .62) / .38) : 0, crunch = pu ? Math.max(0, -pw) * .7 + (pw > 0 ? .15 * pw : 0) : 0; // hands: forward 1, behind -1
     const H = sit ? .62 : lerp(.965, .60, clamp(c + crunch * .30 + a * .12 + fl * .35)) - .02 * ae + Math.sin(tm * 1.9) * .003, hip = this.hip.set(Math.sin(th) * H * .97, Math.cos(th) * H, .015 + .11 * c + .15 * t + crunch * .10 + a * .02);
     const pitch = sit ? -.02 : .16 + .46 * c + .66 * t + crunch * .75 - a * .06 + fl * .5 * (1 - li) - li * .12, rollP = th * .62, rollC = th * .40 - e * .05, yawP = -e * .14, yawC = -e * .32 + (q.counter || 0);
     Qp.setFromEuler(eu.set(-pitch * .55 - .05, yawP, -rollP, 'YZX')); Qc.setFromEuler(eu.set(-pitch, yawC + fl * n(7) * .4, -rollC + fl * n(8) * .3, 'YZX')); Qs.slerpQuaternions(Qp, Qc, .5);
     this.turn(0, REST.pelvis, Qp, hip); const sp = v(0, .13, .004).applyQuaternion(Qp).add(hip); this.turn(1, REST.spine, Qs, sp); const ch = v(0, .16, .002).applyQuaternion(Qs).add(sp); this.turn(2, REST.chest, Qc, ch);
-    const hd = v(0, .295, -.006).applyQuaternion(Qc).add(ch); Qh.setFromEuler(eu.set(sit ? -.05 : -.06 - pitch * .22 + t * .06 + crunch * -.1, yawC * .3 + S.look - e * .10 * -1 * .0 + e * .18 * -1, -th * .16, 'YZX')); this.turn(3, REST.head, Qh, hd); this.eye.set(0, .118, -.105).applyQuaternion(Qh).add(hd);
-    const bk = S.bk += (.05 + (pu ? .30 * Math.pow(.5 - pw * .5, 1.3) : 0) - S.bk) * k(pu ? 22 : 13); // through the goggles: how far back the shoulder is, so that a push straightens the arm instead of folding it
+    const hd = v(0, .295, -.006).applyQuaternion(Qc).add(ch); Qh.setFromEuler(eu.set(sit ? -.05 : -.06 - pitch * .22 + t * .06 + crunch * -.1, yawC * .3 + S.look - e * .18, -th * .16, 'YZX')); this.turn(3, REST.head, Qh, hd); this.eye.set(0, .118, -.105).applyQuaternion(Qh).add(hd);
     for (let i = 0; i < 2; i++) {
-      const g = i ? 1 : -1, L = i ? 'R' : 'L', inside = g === side, hw = .130 + .030 * ae + S.w * .13 + a * .015 + fl * .06;
+      const g = i ? 1 : -1, L = i ? 'R' : 'L', inside = g === side, hw = .130 + .030 * ae + wedge * .13 + a * .015 + loose * .06;
       // boots and skis
-      const f = sit ? v(g * .125, hip.y - .475 + Math.sin(tm * 1.1 + i * 2) * .012, hip.z - .475 + Math.sin(tm * .8 + i) * .02) : v(g * hw + fl * n(i) * .16, .046 + a * (.02 + .03 * (inside ? 1 : 0)) + fl * (.10 + .12 * n(i + 2)), (inside ? -.10 : .055) * ae + (pu ? 0 : 0) + fl * n(i + 4) * .22);
-      const roll = sit ? 0 : th * (inside ? .98 : 1.06) * (1 - a * .6) + S.w * g * -.16; Qf.setFromEuler(eu.set(sit ? -.16 + Math.sin(tm * .9 + i) * .03 : a * .10 + fl * n(i + 9) * .5, g * S.w * .30 + fl * n(i + 6) * .5, -roll + fl * n(i + 11) * .4, 'YZX'));
+      // Even in a wedge the powder ski noses must fit between the boots.
+      const yaw = g * wedge * .19 + loose * n(i + 6) * .065;
+      const roll = sit ? 0 : th * (inside ? .98 : 1.06) * (1 - a * .6) - wedge * g * .16 + loose * n(i + 11) * .4;
+      const base = .044 * Math.cos(roll) + (q.wide ? .062 : .05) * Math.abs(Math.sin(roll));
+      const f = sit ? v(g * .125, hip.y - .475 + Math.sin(tm * 1.1 + i * 2) * .012, hip.z - .475 + Math.sin(tm * .8 + i) * .02) : v(g * hw + loose * n(i) * .04, base + a * (.03 + .03 * (inside ? 1 : 0)) + loose * (.10 + .09 * n(i + 2)), (inside ? -.10 : .055) * ae + loose * n(i + 4) * .22);
+      Qf.setFromEuler(eu.set(sit ? .12 + Math.sin(tm * .9 + i) * .03 : a * .10 + loose * n(i + 9) * .5, sit ? 0 : yaw, -roll, 'YXZ'));
       const o = v(g * .115, 0, 0); this.turn(14 + i, o, Qf, f); this.turn(16 + i, o, Qf, f); const ank = v(0, .105, .012).applyQuaternion(Qf).add(f), hj = v(g * .095, -.02, 0).applyQuaternion(Qp).add(hip); this.tips[i].set(0, -.03, -.92).applyQuaternion(Qf).add(f);
-      const kh = v(th * .5 + g * (.05 + S.w * -.25) + fl * n(i + 13) * .5, sit ? .5 : .05, -1).normalize(), kn = joint(ank, hj, .4004, .4254, kh), up = v().subVectors(kn, ank), tu = v().subVectors(hj, kn);
+      const kh = v(th * .5 + g * (.05 - wedge * .15 + loose * .12) + loose * n(i + 13) * .07, sit ? .5 : .05, -1).normalize(), kn = joint(ank, hj, .4004, .4254, kh), up = v().subVectors(kn, ank), tu = v().subVectors(hj, kn);
       this.bone(12 + i, J['kn' + L], v().subVectors(J['kn' + L], J['an' + L]), v(0, 0, -1), kn, up, kh); this.bone(10 + i, J['hip' + L], v().subVectors(J['hip' + L], J['kn' + L]), v(0, 0, -1), hj, tu, kh);
       // arms, hands and poles
-      const fp = q.fp && !sit, cs = Math.cos(q.fpLook || 0), sn = Math.sin(q.fpLook || 0), sh = fp ? v(this.eye.x - sn * bk + cs * g * .24, this.eye.y - .62, this.eye.z + cs * bk + sn * g * .24) : v().subVectors(J['sh' + L], REST.chest).applyQuaternion(Qc).add(ch), tap = q.tap && q.tap[0] === g ? Math.sin(clamp(q.tap[1]) * Math.PI) : 0, out = !inside;
-      let w = sit ? v(g * .15, hip.y + .20, hip.z - .30) : v(sh.x + g * (.175 - .15 * t + .05 * ae - .06 * Math.abs(pw) * (pu ? 1 : 0)) + Math.sin(tm * 1.3 + i * 2) * .006, sh.y - .315 - (out ? .05 : -.03) * ae + .10 * t + .02 * Math.sin(tm * 1.7 + i) * .3, sh.z - .315 - .16 * t - .05 * c);
-      if (pu) w = v(sh.x + g * (.17 - .03 * pw), sh.y + lerp(-.46, -.14, clamp(pw * .5 + .5)), sh.z - lerp(-.30, .40, clamp(pw * .5 + .5))); if (fp) { const rt = g * .27, fo = pu ? .36 + .16 * pw : .52 + .04 * t; w = v(this.eye.x + sn * fo + cs * rt, this.eye.y - .40 - (pu ? .10 * (1 - pw) : 0) + .03 * n(i, .3) * .2 + (out ? -.02 : .015) * ae, this.eye.z - cs * fo + sn * rt); } if (tap) w.add(v(-g * .02, .045 * tap, -.15 * tap)); if (li) w.lerp(v(sh.x + g * (.40 + .06 * i), sh.y - (i ? .02 : .24), sh.z + .05), li); if (a) w.add(v(g * .10 * a, .10 * a + .02 * n(i), -.02 * a)); if (fl) w.add(v(g * .12 * fl + n(i + 20) * .22 * fl, .28 * fl + n(i + 22) * .22 * fl, n(i + 24) * .25 * fl));
-      const h = S.h[i]; if (!S.init) h.copy(w); h.lerp(w, k(pu ? 22 : 13)); const eh = fp ? v(g * .10, -1, .15) : v(g * (.62 - .2 * t), -.72, .50).applyQuaternion(Qc), el = joint(sh, h, .285, .262, eh), ch0 = v().subVectors(h, sh).normalize(), eo = cp(eh).addScaledVector(ch0, -eh.dot(ch0)).normalize(), wr = v().subVectors(h, el).setLength(.262).add(el), fd = v().subVectors(wr, el), ud = v().subVectors(el, sh), d0 = v(g * .6428, -.766, 0);
+      // Both cameras use the same shoulder sockets, arm lengths and hands.
+      const wipe = i ? reach : 0, sh = v().subVectors(J['sh' + L], REST.chest).applyQuaternion(Qc).add(ch);
+      const tap = !pu && !sit && !q.air && q.tap?.[0] === g ? Math.sin(clamp(q.tap[1]) * Math.PI) * (1 - wipe) : 0;
+      const plant = pu ? smooth(.13, .23, pu) * (1 - smooth(.55, .69, pu)) : smooth(.35, .95, tap);
+      // Smooth in shoulder space so a fast edge change cannot leave a hand behind the body.
+      const w = v(g * (.175 - .085 * t + .04 * ae) + .006 * Math.sin(tm * 1.3 + i * 2),
+        -.24 + (inside ? .03 : -.05) * ae + .09 * t + .006 * Math.sin(tm * 1.7 + i), -.40 - .045 * t - .04 * c);
+      if (sit) w.set(g * .005, -.20, -.42);
+      if (pu) w.lerp(v(g * (.18 - .025 * pw), lerp(-.44, -.20, pw * .5 + .5), lerp(.26, -.41, pw * .5 + .5)), pushing);
+      if (tap) w.add(v(-g * .02, .025 * tap, -.11 * tap));
+      if (li) w.lerp(v(g * (.40 + .06 * i), i ? -.02 : -.24, .05), li);
+      if (a) w.add(v(g * .10 * a, .10 * a + .02 * a * n(i), -.02 * a));
+      if (fl) w.add(v(g * .12 * fl + n(i + 20) * .16 * fl, .28 * fl + n(i + 22) * .18 * fl, n(i + 24) * .22 * fl));
+      const h = S.h[i]; if (!S.init) h.copy(w); h.lerp(w, k(pu ? 22 : 13));
+      const target = cp(h).add(sh);
+      if (!sit) {
+        target.x = hip.x + g * Math.max(.31 + .06 * ae + .08 * S.w, g * (target.x - hip.x));
+        target.y = Math.max(target.y, kn.y + .24);
+      }
+      if (wipe) {
+        const touch = v(lerp(-.085, .174, sweep), 1.621, -.267 + .026 * (1 - smooth(0, .26, sweep)) + .074 * sweep ** 3 + .012 * smooth(.50, .68, sweep)).applyMatrix4(this.m[3]);
+        target.lerp(touch, wipe);
+        target.z -= .105 * Math.sin(wipe * Math.PI);
+      }
+      const eh = v(g * (.62 - .2 * t), -.72, .50).applyQuaternion(Qc).lerp(v(g * .62, -.9, .25), .55);
+      if (sit) eh.set(g * .18, -.95, .04);
+      if (wipe) eh.lerp(v(.88, -.55, -.65).applyQuaternion(Qh), wipe);
+      const el = joint(sh, target, .285, .262, eh), ch0 = v().subVectors(target, sh).normalize(), eo = cp(eh).addScaledVector(ch0, -eh.dot(ch0)).normalize(), wr = v().subVectors(target, el).setLength(.262).add(el), fd = v().subVectors(wr, el), ud = v().subVectors(el, sh), d0 = v(g * .6428, -.766, 0);
       this.bone(4 + i, J['sh' + L], d0, v(0, 0, 1), sh, ud, eo);
-      let pd = sit ? v(g * .04, -.80, -.42) : v(g * (.16 - .10 * t), -1, .42 + .55 * c + 1.9 * t); if (pu) pd = v(g * .05, -1, lerp(1.35, .22, clamp(pw * .5 + .5))); if (tap) pd.lerp(v(g * .12, -1, -.12), tap * .9); if (a) pd.z += .5 * a; if (fl) pd.set(g * .7 + n(i + 30) * .8, -.3 + n(i + 32) * .6, .6 + n(i + 34)); pd.normalize();
-      if (!sit && !fl && !a) { const mx = clamp((wr.y + .02) / 1.11, .05, 1); if (-pd.y > mx) { const hz = Math.hypot(pd.x, pd.z) || 1e-3, sc = Math.sqrt(1 - mx * mx) / hz; pd.set(pd.x * sc, -mx, pd.z * sc); } }
+      const pd = v(g * (.17 + .04 * t), -1, .42 + .55 * c + 1.9 * t);
+      if (sit) pd.set(g * .03, -.55, -.84);
+      if (pu) pd.lerp(v(g * .13, -1, lerp(1.35, .22, pw * .5 + .5)), pushing);
+      if (tap) pd.lerp(v(g * .14, -1, .08), tap);
+      if (a) pd.z += .5 * a;
+      if (q.rail) pd.z += 1.1;
+      if (fl) pd.lerp(v(g * .85 + n(i + 30) * .65, -.3 + n(i + 32) * .6, .6 + n(i + 34)), fl);
+      if (wipe) {
+        // Carry the pole forward of the other hand before reaching across.
+        pd.normalize().lerp(v(.48, -.60, -.85), smooth(0, .65, wipe));
+      }
+      pd.normalize();
+      const keepAboveSkis = !sit && !q.lie && !q.falling;
+      if (keepAboveSkis) snowContact(pd, wr.y - .045, plant);
       // The pole hangs from the grip and swings: it follows where the hand sends it, a little late, and keeps going when the hand stops.
-      const P = S.pd[i], W = S.pv[i], hp = S.hp[i], hv = S.hv[i]; if (!S.init) { P.copy(pd); W.set(0, 0, 0); hp.copy(wr); hv.set(0, 0, 0); } else if (dt > 0) { const dt2 = Math.min(dt, .066), N = Math.ceil(dt2 / .012), e = dt2 / N, firm = tap || pu || sit, K = firm ? 260 : 105, D = firm ? 24 : 9.5, nv = v().subVectors(wr, hp).multiplyScalar(1 / dt2), dv = v().subVectors(nv, hv).clampLength(0, 2.4); W.addScaledVector(dv, firm ? -.12 : -.55); hv.copy(nv); hp.copy(wr); for (let k = 0; k < N; k++) { W.addScaledVector(v().subVectors(pd, P), K * e).multiplyScalar(Math.exp(-D * e)); P.addScaledVector(W, e).normalize(); } W.addScaledVector(P, -W.dot(P)); }
-      if (!sit && !fl && !a) { const mx = clamp((wr.y + .02) / 1.11, .05, 1); if (-P.y > mx) { const hz = Math.hypot(P.x, P.z) || 1e-3, sc = Math.sqrt(1 - mx * mx) / hz; P.set(P.x * sc, -mx, P.z * sc); } } // tips stay on top of the snow
+      const P = S.pd[i], W = S.pv[i], hp = S.hp[i], hv = S.hv[i]; if (!S.init) { P.copy(pd); W.set(0, 0, 0); hp.copy(wr); hv.set(0, 0, 0); } else if (dt > 0) { const dt2 = Math.min(dt, .066), N = Math.ceil(dt2 / .012), e = dt2 / N, firm = tap || pu || sit || wipe, K = firm ? 260 : 105, D = firm ? 24 : 9.5, nv = v().subVectors(wr, hp).multiplyScalar(1 / dt2), dv = v().subVectors(nv, hv).clampLength(0, 2.4); W.addScaledVector(dv, firm ? -.12 : -.55); hv.copy(nv); hp.copy(wr); for (let k = 0; k < N; k++) { W.addScaledVector(v().subVectors(pd, P), K * e).multiplyScalar(Math.exp(-D * e)); P.addScaledVector(W, e).normalize(); } W.addScaledVector(P, -W.dot(P)); }
+      if (wipe) P.lerp(pd, wipe).normalize();
+      if (keepAboveSkis) snowContact(P, wr.y - .045, plant);
+      const grip = cp(wr).addScaledVector(fd, .25); // approximate the hand until its rotation is known
+      clearLeg(P, grip, g, hj, kn, ank, f, Qf);
       // The forearm turns a hand from thumb up (n0, away from where the elbow sticks out) about 70 degrees inward and 80 outward, and not in an instant. A pole along the forearm, or on the far side of it, says nothing about which way the hand should face, so then the hand stays easy.
-      fd.normalize(); const G = cp(P).negate(), n0 = cp(eo).addScaledVector(fd, -eo.dot(fd)).normalize().negate(), b0 = v().crossVectors(fd, n0).multiplyScalar(g), c0 = G.dot(fd), x0 = G.dot(n0), y0 = G.dot(b0), a0 = Math.atan2(y0, x0), was = S.tw[i], to = lerp(fp ? -.1 : .45, clamp(a0, -1.22, 1.4), smooth(.10, .42, Math.hypot(x0, y0)) * (1 - smooth(1.75, 2.6, Math.abs(a0)))), tw = S.tw[i] = S.init ? was + clamp((to - was) * k(13), -6.5 * dt, 6.5 * dt) : to, u0 = cp(n0).multiplyScalar(Math.cos(tw)).addScaledVector(b0, Math.sin(tw)); this.bone(6 + i, J['el' + L], d0, v(0, 0, 1), el, fd, cp(n0).multiplyScalar(-Math.cos(tw * .4)).addScaledVector(b0, -Math.sin(tw * .4)));
+      fd.normalize(); const G = cp(P).negate(), n0 = cp(eo).addScaledVector(fd, -eo.dot(fd)).normalize().negate(), b0 = v().crossVectors(fd, n0).multiplyScalar(g), c0 = G.dot(fd), x0 = G.dot(n0), y0 = G.dot(b0), a0 = Math.atan2(y0, x0), was = S.tw[i], to = lerp(.45, clamp(a0, -1.22, 1.4), smooth(.10, .42, Math.hypot(x0, y0)) * (1 - smooth(1.75, 2.6, Math.abs(a0)))), tw = S.tw[i] = S.init ? was + clamp((to - was) * k(13), -6.5 * dt, 6.5 * dt) : to, u0 = cp(n0).multiplyScalar(Math.cos(tw)).addScaledVector(b0, Math.sin(tw)); this.bone(6 + i, J['el' + L], d0, v(0, 0, 1), el, fd, cp(n0).multiplyScalar(-Math.cos(tw * .4)).addScaledVector(b0, -Math.sin(tw * .4)));
       // A wrist tips about 22 degrees toward the thumb and 36 toward the little finger, no further; past that the pole turns inside the loose grip instead.
       const s1 = G.dot(u0), ti = S.tip[i] += (clamp(s1 > 0 ? Math.atan2(s1, c0) : c0 > 0 ? 0 : 3.1416, .942, 1.955) - S.tip[i]) * k(16), Gh = cp(u0).multiplyScalar(Math.sin(ti)).addScaledVector(fd, Math.cos(ti)).normalize(), an = Math.acos(clamp(Gh.dot(G), -1, 1)), lo = .68 + .22 * t; /* looser in a tuck, where the pole lies along the forearm */ if (an > lo) { const s0 = Math.sin(an), k = lo / an; G.multiplyScalar(Math.sin(k * an) / s0).addScaledVector(Gh, Math.sin((1 - k) * an) / s0).normalize(); P.copy(G).negate(); }
-      this.bone(8 + i, J['wr' + L], v(0, 0, -1), d0, wr, Gh, fd); const palm = v().copy(J['wr' + L]).add(v(g * .0333, -.0739, 0)).applyMatrix4(this.m[8 + i]); this.bone(18 + i, J['wr' + L], UPV, v(0, 0, -1), palm, G, fd);
+      this.bone(8 + i, J['wr' + L], v(0, 0, -1), d0, wr, Gh, fd); const palm = v().copy(J['wr' + L]).add(v(g * .0333, -.0739, 0)).applyMatrix4(this.m[8 + i]);
+      // The wrist and the spring both moved the tip. Enforce contacts on the
+      // final shaft, measured from the palm rather than the wrist joint.
+      if (keepAboveSkis) snowContact(P, palm.y, plant);
+      clearLeg(P, palm, g, hj, kn, ank, f, Qf);
+      G.copy(P).negate();
+      this.bone(18 + i, J['wr' + L], UPV, v(0, 0, -1), palm, G, fd);
     } S.init = 1; return this;
   }
 }
-function joint(a, b, l1, l2, hint) { const d = v().subVectors(b, a), L = Math.min(d.length(), l1 + l2 - .003); d.normalize(); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = cp(hint).addScaledVector(d, -hint.dot(d)); if (n.lengthSq() < 1e-6) n.set(1, 0, 0); n.normalize(); return cp(a).addScaledVector(d, x).addScaledVector(n, h); }
+function joint(a, b, l1, l2, hint) { const d = v().subVectors(b, a), L = clamp(d.length(), Math.abs(l1 - l2) + .003, l1 + l2 - .003); if (d.lengthSq() < 1e-8) d.set(0, 0, -1); d.normalize(); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(0, l1 * l1 - x * x)), n = cp(hint).addScaledVector(d, -hint.dot(d)); if (n.lengthSq() < 1e-6) n.set(1, 0, 0); n.normalize(); return cp(a).addScaledVector(d, x).addScaledVector(n, h); }
 
 // jacket, yoke, stripe, trousers, helmet, ski, ski accent, boots, neck warmer
 export const PALETTES = [
@@ -120,7 +246,7 @@ export class Skier {
   /** The two skis and two poles as loose pieces, cut from the same figure. */
   pieces() {
     const g0 = M.geo[0], mu = g0.attributes.mu, ps = g0.attributes.position, ix = g0.index, sets = [[], [], [], []]; for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), k = mu.getZ(a); if (k < 8.5 || k > 11.5) continue; sets[(k > 10.5 ? 2 : 0) + (ps.getX(a) < 0 ? 0 : 1)].push(a, ix.getX(i + 1), ix.getX(i + 2)); }
-    const still = { value: Array.from({ length: 20 }, () => new THREE.Matrix4()) }; return sets.map((L, i) => { const g = new THREE.BufferGeometry(); for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(L); const { m, d, un } = cloth(still, this.un.uC.value, false); un.uC = this.un.uC; un.uWide = d.uniforms.uWide = this.un.uWide; const o = new THREE.Group(), q = new THREE.Mesh(g, m), s = i % 2 ? 1 : -1, w = M.J['wr' + (i % 2 ? 'R' : 'L')], c = i < 2 ? V(s * .115, .02, -.05) : V(w.x + s * .0333, w.y - .0739, w.z - .35); q.position.copy(c).negate(); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; nearShadowOne(q); o.add(q); o.pivot = c; return o; });
+    const still = { value: Array.from({ length: 20 }, () => new THREE.Matrix4()) }; return sets.map((L, i) => { const g = new THREE.BufferGeometry(); for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(L); const { m, d, un } = cloth(still, this.un.uC.value, false); un.uC = this.un.uC; un.uWide = d.uniforms.uWide = this.un.uWide; const o = new THREE.Group(), q = new THREE.Mesh(g, m), s = i % 2 ? 1 : -1, w = M.J['wr' + (i % 2 ? 'R' : 'L')], c = i < 2 ? V(s * .115, -.030, -.05) : V(w.x, w.y - .50, w.z); q.position.copy(c).negate(); q.customDepthMaterial = d; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; nearShadowOne(q); o.add(q); o.pivot = c; return o; });
   }
   recolor(p) { p.forEach((c, i) => this.un.uC.value[i].set(c)); }
 }

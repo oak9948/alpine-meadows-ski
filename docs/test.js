@@ -35,7 +35,7 @@ export async function parkTest() { const { parks } = await import('./js/parks.js
 /** What the arms do through a few thousand poses, from behind and through the goggles, in degrees. Bend of the wrist: toward the thumb is minus, toward the little finger plus. Turn of the hand about the forearm, measured from thumb up: inward is minus, outward plus, and how much of it in a second. Jump: how far any part of an arm turns from one picture to the next. `bad` names everything that an arm cannot do. */
 export async function wristTest(from = './js/skier.js') {
   const { Rig } = await import(from), { THREE } = await import('./js/core.js'), V = THREE.Vector3, Q = THREE.Quaternion, M = THREE.Matrix4, S = Math.sin, deg = 57.2958, turn = m => new Q().setFromRotationMatrix(new M().extractRotation(m)), out = { thumbSide: 0, fingerSide: 0, poleInGrip: 0, bad: [] };
-  const poses = { stand: s => ({ crouch: .1 }), carve: s => ({ crouch: .3 + .3 * S(s * 2.1), lean: S(s * 1.3) * .8, edge: S(s * 1.3), counter: S(s) * .5 }), tuck: s => ({ crouch: .9, tuck: Math.min(1, s * 2), lean: S(s * 1.3) * .3, edge: S(s * 1.3) * .4 }), push: s => ({ crouch: .3, push: .001 + s / .95 % 1 }), tap: s => ({ crouch: .4, edge: S(s * 2), lean: S(s * 2) * .5, tap: [S(s * 2) > 0 ? 1 : -1, s * 1.6 % 1] }), air: s => ({ crouch: .5, air: s % 2 > .6 }), fall: s => ({ crouch: .7, flail: .8, lean: S(s) }), lie: s => ({ crouch: .3, lie: 1, flail: .15 }), sit: s => ({ crouch: .3, sit: 1 }), brake: s => ({ crouch: .6, edge: .8 * S(s), lean: .4 * S(s), counter: -.5 * S(s), look: -.6 * S(s) }), wedge: s => ({ crouch: .3, wedge: 1 }), 'push, then tuck': s => s % 3 < 1.5 ? { crouch: .3, push: .001 + s / .95 % 1 } : { crouch: .8, tuck: 1 } };
+  const poses = { stand: s => ({ crouch: .1 }), carve: s => ({ crouch: .3 + .3 * S(s * 2.1), lean: S(s * 1.3) * .8, edge: S(s * 1.3), counter: S(s) * .5 }), tuck: s => ({ crouch: .9, tuck: Math.min(1, s * 2), lean: S(s * 1.3) * .3, edge: S(s * 1.3) * .4 }), push: s => ({ crouch: .3, push: .001 + s / .95 % 1 }), tap: s => ({ crouch: .4, edge: S(s * 2), lean: S(s * 2) * .5, tap: [S(s * 2) > 0 ? 1 : -1, s * 1.6 % 1] }), air: s => ({ crouch: .5, air: s % 2 > .6 }), fall: s => ({ crouch: .7, flail: .8, falling: true, lean: S(s) }), wipe: s => ({ crouch: .55, lean: S(s) * .65, edge: S(s), wipe: s % 1.7 }), lie: s => ({ crouch: .3, lie: 1, flail: .15 }), sit: s => ({ crouch: .3, sit: 1 }), brake: s => ({ crouch: .6, edge: .8 * S(s), lean: .4 * S(s), counter: -.5 * S(s), look: -.6 * S(s) }), wedge: s => ({ crouch: .3, wedge: 1 }), 'push, then tuck': s => s % 3 < 1.5 ? { crouch: .3, push: .001 + s / .95 % 1 } : { crouch: .8, tuck: 1 } };
   for (const view of ['chase', 'goggles']) { const all = out[view] = { inward: 0, outward: 0, perSecond: 0, jump: 0 }; for (const [name, pose] of Object.entries(poses)) {
     const r = new Rig(), o = { inward: 0, outward: 0, perSecond: 0, jump: 0, thumb: 0, finger: 0, grip: 0 }; let was = null; for (let k = 0; k < 420; k++) { const s = k / 60; r.pose({ ...pose(s), fp: view === 'goggles' ? 1 : 0, time: s }, 1 / 60); const now = [], part = [4, 5, 6, 7, 8, 9].map(i => turn(r.m[i]));
       for (const i of [0, 1]) { const g = i ? 1 : -1, arm = n => new V(g * .6428, -.766, 0).transformDirection(r.m[n + i]), up = new V(0, 0, -1).transformDirection(r.m[8 + i]), pole = new V(0, 1, 0).transformDirection(r.m[18 + i]), a = arm(4).multiplyScalar(.285), f = arm(6), reach = a.clone().addScaledVector(f, .262).normalize(), elbow = a.addScaledVector(reach, -a.dot(reach)), thumb = elbow.addScaledVector(f, -elbow.dot(f)).normalize().negate(), side = f.clone().cross(thumb).multiplyScalar(g), bend = Math.asin(Math.max(-1, Math.min(1, f.dot(up)))) * deg, t = Math.atan2(up.dot(side), up.dot(thumb)) * deg;
@@ -43,6 +43,69 @@ export async function wristTest(from = './js/skier.js') {
       if (was && k > 20) part.forEach((q, i) => { o.jump = Math.max(o.jump, q.angleTo(was.part[i]) * deg); }); was = { now, part }; }
     for (const q of Object.keys(all)) all[q] = Math.round(q === 'inward' ? Math.min(all[q], o[q]) : Math.max(all[q], o[q])); out.thumbSide = Math.round(Math.min(out.thumbSide, o.thumb)); out.fingerSide = Math.round(Math.max(out.fingerSide, o.finger)); out.poleInGrip = Math.round(Math.max(out.poleInGrip, o.grip)); if (o.inward < -75 || o.outward > 85 || o.perSecond > 400 || o.jump > 60 || o.thumb < -24 || o.finger > 38 || o.grip > 53) out.bad.push(`${view}, ${name}: ${Object.entries(o).map(([a, b]) => a + ' ' + Math.round(b)).join(', ')}`);
   } } return out;
+}
+/** Test the final bone matrices, after pole swing, wrist limits and contact corrections.
+ * Distances are in metres, in the skier's local slope frame. */
+export async function contactTest() {
+  const { Rig, stroke } = await import('./js/skier.js'), { THREE, V } = await import('./js/core.js');
+  const out = { frames: 0, leg: Infinity, ski: Infinity, tip: Infinity, bad: [] }, seen = new Set();
+  const scenarios = {
+    turns: (s, e) => ({ tap: [Math.sign(e), s * 1.6 % 1] }),
+    tuck: s => ({ tuck: Math.min(1, s) }),
+    push: s => ({ push: s / .95 % 1, lean: Math.sin(s) * .24 }),
+    brake: (s, e) => ({ wedge: .5 + .5 * Math.sin(s * 2), counter: .5 * e, look: .7 * e }),
+    jump: s => ({ air: s % 2 > .7 }),
+    wobble: s => ({ flail: .4, push: s / .95 % 1, lean: Math.sin(s) * .32 }),
+    wipe: (s, e) => ({ wipe: s % 1.7, counter: .5 * e, look: .7 * e, tuck: .8 }),
+    chair: s => ({ sit: 1, lean: 0, edge: 0, wipe: s % 1.7, look: .7 * Math.sin(s) }),
+    rail: s => ({ rail: true, lean: 0, counter: .55, look: .8 }),
+    fall: s => ({ falling: true, flail: .8, lie: Math.max(0, Math.sin(s)) }),
+  };
+  const seg = new THREE.Line3(), closest = V(), sample = V();
+  for (const fps of [30, 60]) for (const [name, pose] of Object.entries(scenarios)) {
+    const a = new Rig(), b = new Rig(), bad = what => {
+      const message = name + ' at ' + fps + ' fps, ' + what;
+      if (!seen.has(message)) { out.bad.push(message); seen.add(message); }
+    };
+    for (let j = 0; j < fps * 5; j++) {
+      const s = j / fps, e = Math.sin(s * 3.3), q = { crouch: .58 + .38 * Math.sin(s * 5), edge: e, lean: .8 * e, time: s, wide: s > 2.5 ? 1 : 0, ...pose(s, e) };
+      a.pose(q, 1 / fps); b.pose({ ...q, fp: 1, fpLook: .7 * e }, 1 / fps); out.frames++;
+      if (a.m.some((m, i) => !m.elements.every(Number.isFinite) || !m.equals(b.m[i]))) bad('invalid pose or different body between views');
+      // Rest coordinates from tools/body/bake.py. The pole bone is based at the wrist in the unposed mesh.
+      const legs = [-1, 1].map((g, i) => [
+        V(g * .095, .93, 0).applyMatrix4(a.m[10 + i]), V(g * .108, .505, -.006).applyMatrix4(a.m[12 + i]),
+        V(g * .115, .105, .012).applyMatrix4(a.m[14 + i]),
+      ]);
+      for (let i = 0; i < 2; i++) {
+        const g = i ? 1 : -1, wrist = V(g * .5316, 1.016, .012), palm = wrist.clone().add(V(g * .0333, -.0739, 0)).applyMatrix4(a.m[8 + i]);
+        const handle = wrist.applyMatrix4(a.m[18 + i]), dir = V(0, -1, 0).transformDirection(a.m[18 + i]);
+        if (handle.distanceTo(palm) > .001) bad('pole left the glove');
+        seg.start.copy(handle).addScaledVector(dir, -.075); seg.end.copy(handle).addScaledVector(dir, 1.105);
+        if (!q.sit && !q.air && !q.falling) {
+          out.tip = Math.min(out.tip, seg.end.y);
+          if (seg.end.y < -.016) bad('shaft buried below the basket');
+          if (q.push > .27 && q.push < .50 && name === 'push' && seg.end.y > .05) bad('pushing on air');
+        }
+        for (const leg of legs) for (let k = 0; k <= 20; k++) {
+          const t = k < 10 ? 0 : 1;
+          sample.lerpVectors(leg[t], leg[t + 1], k * .1 - t);
+          const gap = seg.closestPointToPoint(sample, true, closest).distanceTo(sample);
+          out.leg = Math.min(out.leg, gap);
+          if (gap < .11) bad('pole through a leg');
+        }
+        if (i && q.wipe >= .34 && q.wipe <= .70) {
+          const hand = palm.applyMatrix4(a.m[3].clone().invert());
+          if (Math.abs(hand.x - (-.16 + stroke(q.wipe) * .27)) > .065 || Math.abs(hand.y - 1.64) > .07 || Math.abs(hand.z + .25) > .09) bad('glove missed the lens');
+        }
+      }
+      for (const z of [-.93, -.80, .75]) {
+        const gap = V(.115, -.044, z).applyMatrix4(a.m[17]).x - V(-.115, -.044, z).applyMatrix4(a.m[16]).x;
+        out.ski = Math.min(out.ski, gap);
+        if (gap < (q.wide ? .142 : .122)) bad('skis crossed');
+      }
+    }
+  }
+  return out;
 }
 /** Ski with the whole game running: used for pictures. */
 export function drive(name, secs, { cap, fps = 30, from } = {}) { const g = window.game, r = g.Rn.run(name); g.testing = true; const s0 = from ?? g.Rn.startOf(r), p = g.G.pointOn(r, s0); g.startAt(p, null); g.trip.pick = r; const m = { s: s0 }, K = { left: 'ArrowLeft', right: 'ArrowRight', up: 'ArrowUp', down: 'ArrowDown' }; for (let t = 0; t < secs; t += 1 / fps) { const i = steer(r, m, cap ?? 15); g.keys.clear(); if (i.steer > .22) g.keys.add(K.right); if (i.steer < -.22) g.keys.add(K.left); if (i.brake) g.keys.add(K.down); if (i.push) g.keys.add(K.up); g.frame(1 / fps); if (g.state !== 'ski') break; } return { state: g.state, s: Math.round(m.s), v: +g.body.speed.toFixed(1), falls: g.body.falls }; }
@@ -236,7 +299,7 @@ export async function friendsTest({ hands = true, over = ['tabs'] } = {}) { // o
     const a = add('Ann', 1, 5), b = add('Ben', 2, 99); const here = n => { F.update(1 / 60); return F.list.length === n && F.list.every(f => !f.fresh && f.here); }; out.two = await till(() => here(2)); const c = add('Cat', 3); apart.add(a.c.id + ' ' + c.c.id); out.three = await till(() => here(3)); const d = add('Dee', 4); out.fifthRefused = await till(() => d.full) && F.list.filter(f => !f.fresh).length === 3;
     out.sameSnow = [a, b, c].every(m => JSON.stringify(F.cleanReport(m.hill.report)) === JSON.stringify(F.cleanReport(g.report)) && m.hill.hour === g.hour); out.colours = new Set([F.me.jacket, ...F.list.map(f => f.jacket)]).size; out.passedOn = await till(() => a.hears.has('Cat') && c.hears.has('Ann'), 14000); out.card = $('crewlist').querySelectorAll('li:not(.free)').length; out.dogs = await till(() => { g.frame(1 / 60); const w = [...g.Dogs.pack].filter(([k]) => k !== 'me'), q = w[0]; return w.length === 1 && q[0].name === 'Ann' && q[1].dog && Math.hypot(q[1].dog.p.x - q[0].p.x, q[1].dog.p.z - q[0].p.z) < 3; });
     // the same numbers come back out that went in, and nonsense does not
-    const s = { ...state(-200.5, 300.25, 1.1, 14.5), air: true, gear: [1, 0, 1, 0], ride: { i: 2, t: 41.5, seat: 3, clock: 99.25 } }; s.pose = { crouch: .5, lean: -.8, edge: 1, push: .4, tap: [-1, .5] }; const u = F.unpack(F.pack(s, 1234)), bad = F.pack(s, 1); new DataView(bad).setFloat32(8, NaN, true); out.packed = u.p.distanceTo(s.p) < .001 && u.q.angleTo(s.q) < .001 && u.v.distanceTo(s.v) < .01 && u.air && u.gear === 5 && u.riding && u.lift === 2 && u.seat === 3 && u.rt === 41.5 && Math.abs(u.pose.lean + .8) < .006 && u.tap[0] === -1 && F.unpack(bad) === null && F.unpack(new ArrayBuffer(9)) === null;
+    const s = { ...state(-200.5, 300.25, 1.1, 14.5), air: true, gear: [1, 0, 1, 0], ride: { i: 2, t: 41.5, seat: 3, clock: 99.25 } }; s.pose = { crouch: .5, lean: -.8, edge: 1, push: .4, tap: [-1, .5], wipe: .52, rail: true }; const u = F.unpack(F.pack(s, 1234)), bad = F.pack(s, 1); new DataView(bad).setFloat32(8, NaN, true); out.packed = u.p.distanceTo(s.p) < .001 && u.q.angleTo(s.q) < .001 && u.v.distanceTo(s.v) < .01 && u.air && u.gear === 5 && u.riding && u.lift === 2 && u.seat === 3 && u.rt === 41.5 && Math.abs(u.pose.lean + .8) < .006 && u.tap[0] === -1 && u.pose.wipe === .52 && u.pose.rail && F.unpack(bad) === null && F.unpack(new ArrayBuffer(9)) === null;
     // one friend on a clock of our own
     const f = F.list.find(q => q.name === 'Ann'), r = g.G.data.runs.find(q => q.name === 'Alpine Bowl'), A = g.G.pointOn(r, 40), B = g.G.pointOn(r, r.length - 60), D = Math.hypot(B.x - A.x, B.z - A.z), dx = (B.x - A.x) / D, dz = (B.z - A.z) / D, line = t => { const e = .02, at = t => { const w = Math.sin(t * 2.2) * 5; return [A.x + dx * t * 12 - dz * w, A.z + dz * t * 12 + dx * w]; }, [x, z] = at(t), [x2, z2] = at(t + e), vx = (x2 - x) / e, vz = (z2 - z) / e, sp = Math.hypot(vx, vz), o = state(x, z, Math.atan2(vx, -vz), sp); o.v.y = (g.G.height(x2, z2) - o.p.y) / e; return o; };
     clearInterval(a.timer); await wait(80); f.buf.length = 0; f.off = undefined; f.jit = 0; let T = 50000; F.clock = () => T; g.hold = true; const rnd = (i => () => (i = (i * 16807) % 2147483647) / 2147483647)(77), post = []; let next = T, far = 0, sum = 0, n = 0, prevP = null, jerk = 0, lateBy = 0;

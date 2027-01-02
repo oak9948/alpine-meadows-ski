@@ -72,7 +72,7 @@ export class Post {
     const m = (f, u) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: 'varying vec2 u;' + f, depthTest: false, depthWrite: false });
     this.down = m('uniform sampler2D t;uniform vec2 px;uniform float th;void main(){vec3 c=texture2D(t,u).rgb*.25;for(int i=0;i<4;i++){vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.);c+=texture2D(t,u+o*px).rgb*.125+texture2D(t,u+o*px*vec2(1.6,.2)).rgb*.0625;}if(th>0.){c=min(c,vec3(40.));float l=max(c.r,max(c.g,c.b));c*=smoothstep(th,th*2.4,l);}gl_FragColor=vec4(c,1.);}', { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: 0 } });
     this.up = m('uniform sampler2D t,b;uniform vec2 px;uniform float k;void main(){vec3 c=vec3(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)c+=texture2D(t,u+vec2(x,y)*px).rgb*(x==0?2.:1.)*(y==0?2.:1.)/16.;gl_FragColor=vec4(texture2D(b,u).rgb+c*k,1.);}', { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, k: { value: .8 } });
-    this.out = m(`uniform sampler2D t,b;uniform vec2 px;uniform float ex,sat,time,speed;uniform vec3 tint;uniform vec4 gog;
+    this.out = m(`uniform sampler2D t,b;uniform vec2 px;uniform float ex,sat,time,speed,recovery;uniform vec3 tint;uniform vec4 gog;
       vec3 tone(vec3 c){c*=ex;c=c*(1.+c/9.)/(1.+c*.86);return pow(clamp(c,0.,1.),vec3(1./2.2));}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec2 q=u-.5;vec3 c=texture2D(t,u).rgb;if(speed>.001){for(int i=1;i<6;i++){float f=float(i)/5.;c+=texture2D(t,u-q*f*speed*dot(q,q)).rgb;}c/=6.;}
@@ -81,13 +81,12 @@ export class Post {
         vec3 gl=texture2D(b,u).rgb*ex*.055;m=1.-(1.-m)*(1.-clamp(pow(gl,vec3(.8)),0.,1.));float l=dot(m,vec3(.2126,.7152,.0722));m=mix(vec3(l),m,sat);m=mix(m,m*m*(3.-2.*m),.30);m*=1.-dot(q,q)*.34;m*=tint;
         if(gog.x>0.){ // through the goggles: a warm lens, the foam just in view at the corners, and whatever snow has stuck
           vec2 g=q*vec2(gog.w,1.);float r=pow(pow(abs(q.x)*2.,4.6)+pow(abs(q.y)*2.,4.6),1./4.6),nose=(1.-smoothstep(.0,.34,abs(g.x)))*smoothstep(-.42,-.50,g.y),L0=dot(m,vec3(.2,.7,.1));
-          float wx=mix(-.72,.72,gog.z)*gog.w,keep=gog.z<0.?1.:smoothstep(-.03,.06,g.x-wx+g.y*.22),sn=gog.y*keep,a=0.;
+          float edge=mix(-.59,.59,gog.z),keep=smoothstep(-.036,.036,q.x-edge+q.y*.09),sn=gog.y*keep,a=0.;
           for(int i=0;i<3;i++){float sc=i==0?6.5:i==1?14.:31.;vec2 p=g*sc+float(i)*7.3,c=floor(p),f=fract(p)-.5;float e=h(c+.7),rd=(.13+.25*h(c+3.1))*(.55+.6*sn);vec2 o=f-(vec2(h(c+5.3),h(c+8.9))-.5)*.45;float an=atan(o.y,o.x),d=length(o*vec2(1.,.8+.4*h(c+1.9)))*(1.+.09*sin(an*2.+e*40.)+.07*sin(an*5.+e*90.)+.04*sin(an*9.+e*20.));a=max(a,step(e,sn*(i==0?.26:i==1?.34:.5)+.015*step(.05,sn))*(1.-smoothstep(rd*.30,rd,d))*(i==0?.70:.9));}
           vec3 ice=vec3(.90,.91,.92)*clamp(.50+L0*.55,.4,1.);m=mix(m,ice,a*min(1.,sn*6.));m=mix(m,ice,sn*sn*.45*smoothstep(.40,1.05,r));
-          if(gog.z>=0.){vec2 k=(g-vec2(wx+.10-g.y*.22,-.02))/vec2(.17,.30);float hand=1.-smoothstep(.72,1.12,length(k)),arm=(1.-smoothstep(.085,.15,abs(g.x-wx-.12+g.y*.22)))*smoothstep(.0,-.16,g.y);m=mix(m,mix(vec3(.17,.12,.075),vec3(.05),smoothstep(-.10,-.24,g.y))*(.45+L0*.5),max(hand,arm)*.97);}
           m*=vec3(1.035,.985,.925);m=mix(m,vec3(.028,.028,.032),smoothstep(1.045,1.12,r+nose*.10)*.94);}
-        m+=(h(u*917.+time)-.5)/200.;gl_FragColor=vec4(m,1.);}`,
-      { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, ex: { value: 2 }, sat: { value: 1 }, time: { value: 0 }, speed: { value: 0 }, gog: { value: new THREE.Vector4(0, 0, -1, 1) }, tint: { value: V(1, 1, 1) } });
+        m+=(h(u*917.+time)-.5)/200.;gl_FragColor=vec4(m*(1.-recovery),1.);}`,
+      { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, ex: { value: 2 }, sat: { value: 1 }, time: { value: 0 }, speed: { value: 0 }, recovery: { value: 0 }, gog: { value: new THREE.Vector4(0, 0, -1, 1) }, tint: { value: V(1, 1, 1) } });
   }
   size(w, h) {
     if (this.w === w && this.h === h) return; this.w = w; this.h = h; this.main?.dispose(); this.b?.forEach(x => x.forEach(t => t.dispose())); const o = { type: THREE.HalfFloatType, depthBuffer: false };
