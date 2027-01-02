@@ -192,6 +192,7 @@ await t.wristTest()      // no wrist bends or turns further, or faster, than a r
 await t.dogTest()        // a dog stays with you, off trees and out of the ground, sits, rides the chair and the pack
 await t.friendsTest()    // four in a group and a fifth refused, late and lost messages, sharing a chair, leaving
 await t.friendsTest({ over: ['board0'] })   // the same, by way of a real message board
+await t.barrierVisibilityTest() // patrol poles and flags stay visible on Outer Limits
 await t.signTest()       // signs point down the right run; nothing floats, is buried or stands in the way; the same report, the same ropes
 t.solidTest()            // trees, towers, boulders, signs, buildings
 t.people('Weasel Run')   // nobody may vanish while you can see them
