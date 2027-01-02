@@ -296,8 +296,6 @@ function ui() {
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
     };
   }
-  $('prevlift').onclick = () => cycleLift(-1);
-  $('nextlift').onclick = () => cycleLift(1);
   $('liftgo').onclick = () => { $('liftpicker').close(); $('go').click(); };
   $('lifts').replaceChildren(...lifts.filter(l => l.seats && l.length > 900).sort((a, b) => b.top.g - a.top.g).map(L => { const b = el('button'); b.dataset.n = L.name; b.append(el('b', '', called(L)), el('i', 'wait'), el('span', '', feet(L.top.g))); b.onclick = () => { mem.set('lift', L.name); goHome(L); }; b.ondblclick = () => { $('liftpicker').close(); setOut(() => openBoard(L)); }; return b; }));
   const fill = (id, o, k, key) => { const e = $(id); e.replaceChildren(...o.map(([v, x]) => new Option(x, v))); e.value = game[k]; e.onchange = () => { game[k] = e.value; keep(key, e.value); weather(); Friends.hillChanged(); }; }; fill('hour', Object.entries(Sky.HOURS).map(([v, x]) => [v, x[0]]), 'hour', 'hour');
@@ -333,7 +331,14 @@ function ui() {
     }
     if (e.target.matches?.('select,input,textarea')) { if (c === 'Escape') e.target.blur(); return; } if (/^Arrow|Space/.test(c) && (st === 'ski' || st === 'ride')) e.preventDefault(); keys.add(c); if (e.repeat || e.metaKey || e.ctrlKey) return;
     if (c === 'KeyM') $('sound').click(); if (c === 'KeyF') { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())?.catch?.(() => {}); } if (c === 'KeyL' && st === 'ski') $('labelbtn').click(); if (c === 'KeyG') wipe(); if ((st === 'ski' || st === 'ride' || st === 'line') && (c === 'Digit1' || c === 'Digit2')) setView(+c.at(-1));
-    if (st === 'home') { if (c === 'Enter' && !e.target.closest?.('button')) setOut(() => openBoard(home)); if (c === 'KeyT') openMap(); if (/ArrowLeft|ArrowRight/.test(c)) cycleLift(c === 'ArrowRight' ? 1 : -1); }
+    if (st === 'home') {
+      if (c === 'Enter' && !e.target.closest?.('button')) setOut(() => openBoard(home));
+      if (c === 'KeyT') openMap();
+      if (c === 'ArrowLeft' || c === 'ArrowRight') {
+        cycleLift(c === 'ArrowRight' ? 1 : -1);
+        $('go').focus({ preventScroll: true });
+      }
+    }
     else if (st === 'board') { const b = [$('free'), ...$('boardlist').children], i = b.indexOf(document.activeElement); if (c === 'KeyW' || c === 'ArrowUp' && i <= 0) { e.preventDefault(); begin(top); keys.add(c); } /* pushing off from the board just goes, and a held key is already the first push */ else if (/ArrowDown|ArrowUp/.test(c)) { e.preventDefault(); b[(i + (c === 'ArrowDown' ? 1 : b.length - 1)) % b.length].focus(); } if (c === 'Escape') $('boardback').click(); if (c === 'KeyT') openMap(); }
     else if (st === 'ski') { if (c === 'Escape' || c === 'KeyP') show('pause'); if (c === 'KeyT') openMap(); if (c === 'KeyR') restart(); if (c === 'Enter' && nearLift) lineUp(nearLift); } else if (st === 'pause') { if (c === 'Escape' || c === 'KeyP') show('ski'); if (c === 'KeyR') restart(); } else if (st === 'map') { if (c === 'Escape' || c === 'KeyT') $('mapback').click(); } else if (st === 'line') { if (c === 'Escape' || c === 'Enter' && !e.target.closest?.('button')) { e.preventDefault(); Lines.leave(); } } else if (st === 'ride') { if (/Enter|Escape/.test(c) && !e.target.closest?.('button')) { e.preventDefault(); endRide(); } if (/ArrowUp|ArrowDown|KeyM/.test(c)) getOff(c === 'ArrowUp' ? 'top' : c === 'ArrowDown' ? 'mid' : ride.off === 'mid' ? 'top' : 'mid'); }
   });

@@ -88,10 +88,16 @@ export function startTest(secs = 3) {
 /** Go through every screen at this window size: is each button in sight, with nothing on top of it? */
 export function screenTest() {
   const g = window.game, $ = id => document.getElementById(id), bad = [], mid = e => { const q = e.getBoundingClientRect(); return [q, document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)]; }, chair = n => g.lifts.find(l => l.name === n), see = (st, ids) => { for (const id of ids) { const e = $(id); if (e.hidden || !e.getBoundingClientRect().height) { bad.push(`${st}: ${id} not drawn`); continue; } e.scrollIntoView({ block: 'nearest' }); const [q, hit] = mid(e); if (q.bottom > innerHeight + 1 || q.top < -1 || q.right > innerWidth + 1 || q.left < -1) bad.push(`${st}: ${id} off screen`); else if (hit && !e.contains(hit) && !hit.contains(e)) bad.push(`${st}: ${id} covered`); } };
-  g.testing = true; g.show('home'); g.goHome(chair('Summit Six')); $('home').scrollTop = 0; { const [q] = mid($('go')); if (q.bottom > innerHeight) bad.push('home: go needs scrolling'); } see('home', ['go', 'friendsbtn', 'dogbtn', 'skibtn', 'homemap', 'howbtn', 'sound', 'aboutbtn', 'conditionsbtn', 'alllifts', 'prevlift', 'nextlift']);
+  g.testing = true; g.show('home'); g.goHome(chair('Summit Six')); $('home').scrollTop = 0; { const [q] = mid($('go')); if (q.bottom > innerHeight) bad.push('home: go needs scrolling'); } see('home', ['go', 'friendsbtn', 'dogbtn', 'skibtn', 'homemap', 'howbtn', 'sound', 'aboutbtn', 'conditionsbtn', 'alllifts']);
   $('conditionsbtn').click();
   see('conditions', ['hour', 'sky', 'repon', ...(g.useReport ? ['feed'] : [])]);
   $('conditions').close();
+  const cycle = code => document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+  const original = $('liftname').textContent;
+  cycle('ArrowRight');
+  if ($('liftname').textContent === original) bad.push('home: right arrow did not change lift');
+  cycle('ArrowLeft');
+  if ($('liftname').textContent !== original) bad.push('home: left arrow did not restore lift');
   $('alllifts').click();
   see('lift picker', ['liftgo']);
   for (const b of $('lifts').children) {
