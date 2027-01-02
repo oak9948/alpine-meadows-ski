@@ -249,6 +249,25 @@ export async function dogTest({ kinds = [1, 6, 9], secs = 14 } = {}) {
     const d = D.pack.get('me').dog, a = performance.now(); for (let i = 0; i < 400; i++) D.update(1 / 60); out.msPerPicture = +((performance.now() - a) / 400).toFixed(3); D.pick(0); g.frame(1 / 60); if (D.pack.size || g.scene.children.includes(d.fig.group)) bad('the dog stays after you gave it up'); return out;
   } finally { D.pick(was.kind); g.keys.clear(); g.post.render = draw; g.testing = was.testing; g.show('home'); g.goHome(g.lifts.find(l => l.name === 'Treeline Cirque')); }
 }
+/** The observed kinds of barrier and both Lakeview approach gaps. The lengths are estimates, not surveyed. */
+export async function queueBarrierTest() {
+  const { queueBarrierLayout } = await import('./js/landmarks.js'), { Lines } = await import('./js/lines.js'), bad = [];
+  const lake = queueBarrierLayout('Lakeview');
+  if (lake.kind !== 'rope' || lake.sections.length !== 2 || (lake.sections[1][0] - lake.sections[0][1]) * 3 < 5) bad.push('Lakeview: the outside approaches need a gap on both sides');
+  if (queueBarrierLayout('Sherwood Express').kind !== 'rope') bad.push('Sherwood: use ropes');
+  for (const name of ['Scott', 'Roundhouse']) if (queueBarrierLayout(name).kind !== 'green') bad.push(name + ': use green mesh');
+  if (queueBarrierLayout('Summit Six').kind !== 'mesh') bad.push('Unverified lift changed');
+  for (const deep of [1, 2, 7]) {
+    const P = { L: { name: 'Lakeview' }, a0: 8, tail: 8 + (deep - 1) * 1.85 + 1.1, K: 2 };
+    for (let j = 0; j <= P.K + 1; j++) {
+      const end = Lines.ropeEnd(P, j), outer = j === 0 || j === P.K + 1;
+      if (outer ? !(end < P.tail && end >= P.a0 - .2) : end !== P.tail) bad.push('Lakeview: incorrect rope endpoint for ' + deep + ' rows at divider ' + j);
+    }
+    P.L.name = 'Scott'; if (Lines.ropeEnd(P, 0) !== P.tail) bad.push('Other queue shortened');
+  }
+  return { bad };
+}
+
 /** Lift lines. Do the waits come out of a saved feed right, does nonsense in it do no harm, is it asked politely, and are live and typical never mixed up? Then stand in line at every lift for each of these minutes: does it move, does everybody keep clear of poles, ropes,
  *  whatever is built there, each other and the chairs, with their skis on the snow, and do you always end on a chair, also when you skip at any moment? of and part share the lifts out between windows. `bad` should be empty. */
 export async function lineTest({ mins = [1, 4, 12], of = 1, part = 0 } = {}) {
@@ -266,7 +285,7 @@ export async function lineTest({ mins = [1, 4, 12], of = 1, part = 0 } = {}) {
         for (let i = 0; t < 30 && g.state === 'line'; i++) { g.frame(1 / 30); t += 1 / 30; if (g.state !== 'line') break; if (q.x < x) bad(tag + ': it goes back'); x = q.x; const m = parseInt($('lineleft').textContent) || 0; if (m > left) bad(tag + ': the minutes go up'); left = m; if (i % 4) continue; const F = folk(L), b = g.body.p, all = [[b.x, b.y, b.z, -Math.sin(b.h || g.body.h), Math.cos(g.body.h), 0, 1], ...F]; if (local(L, b.x, b.z)[0] > a + .01) bad(tag + ': you move back'); a = local(L, b.x, b.z)[0]; mates = F.filter(p => Math.abs(local(L, p[0], p[2])[0] - a) < .2 && a < 0).length; out.people = Math.max(out.people, F.length);
           const C = []; for (let k = -2; k < 2; k++) { const tt = ((k + N) % N) * L.gap + (L.t % L.gap); Lf.chairFrame(L, tt, M); C.push(I.copy(M).invert().clone()); }
           for (const [j, p] of all.entries()) { const [px, py, pz, zx, zz] = p, [pa, ps] = local(L, px, pz), who = j ? 'somebody' : 'you'; spots.set(Math.round(px * 7) + ',' + Math.round(pz * 7), [px, py, pz]); if (Math.abs(py - G.heightBase(px, pz)) > .03) bad(`${tag}: ${who} off the snow`); const h = Math.hypot(zx, zz) || 1; for (const e of [-.8, .7]) { const u = px + zx / h * e, w = pz + zz / h * e, y = j ? py + (p[5] / h) * e : G.heightBase(u, w), c = y - G.heightBase(u, w); if (c < -.13 || c > .22) bad(`${tag}: ski ${(c * 100).toFixed(0)} cm from the snow`); } const c = g.hits(px, pz, py, -.09); if (c) bad(`${tag}: ${who} in "${c.why}" at ${pa.toFixed(1)}, ${ps.toFixed(1)}`);
-            if (pa > P.a0 - .2 && pa < P.tail) for (let k = 0; k <= P.K + 1; k++) if (Math.abs(ps - (k > P.K ? P.right : P.left + k * P.W)) < .2) bad(`${tag}: ${who} in a rope`); if (pa > -3.1) for (const c of C) { v.set(px, py, pz).applyMatrix4(c); if (Math.abs(v.x) < L.edge + .12 && Math.abs(v.z) < .45) bad(`${tag}: ${who} in a chair's way at ${pa.toFixed(1)}, ${ps.toFixed(1)}`); } for (let k = 0; k < j; k++) { const e = Math.hypot(px - all[k][0], pz - all[k][2]); out.closest = Math.min(out.closest, +e.toFixed(2)); if (e < .42) bad(`${tag}: ${who} and another ${e.toFixed(2)} m apart at ${pa.toFixed(1)}, ${ps.toFixed(1)}`); } } }
+            if (pa > P.a0 - .2 && pa < P.tail) for (let k = 0; k <= P.K + 1; k++) if (pa < Li.ropeEnd(P, k) && Math.abs(ps - (k > P.K ? P.right : P.left + k * P.W)) < .2) bad(`${tag}: ${who} in a rope`); if (pa > -3.1) for (const c of C) { v.set(px, py, pz).applyMatrix4(c); if (Math.abs(v.x) < L.edge + .12 && Math.abs(v.z) < .45) bad(`${tag}: ${who} in a chair's way at ${pa.toFixed(1)}, ${ps.toFixed(1)}`); } for (let k = 0; k < j; k++) { const e = Math.hypot(px - all[k][0], pz - all[k][2]); out.closest = Math.min(out.closest, +e.toFixed(2)); if (e < .42) bad(`${tag}: ${who} and another ${e.toFixed(2)} m apart at ${pa.toFixed(1)}, ${ps.toFixed(1)}`); } } }
         out.seconds = Math.max(out.seconds, +t.toFixed(1)); const r = g.ride; if (g.state !== 'ride' || r?.L !== L) { bad(`${tag}: ends in ${g.state}`); continue; } if (t > 25.2) bad(`${tag}: ${t.toFixed(1)} s`); if (Math.abs(r.t - L.on) > .3 || !(r.seat >= 0 && r.seat < L.seats)) bad(`${tag}: on a chair ${r.t.toFixed(1)} s out, seat ${r.seat}`); const on = Lf.seated(L).filter(c => Math.abs(c.t - r.t) < 1).flatMap(c => c.who.filter((w, k) => w && k !== r.seat)).length; if (on !== mates) bad(`${tag}: ${mates} stood beside you, ${on} sit there`); if (min > 3 && first < L.seats * 2) bad(`${tag}: only ${first} people`); }
       // what is drawn there: does any of it pass through a place where somebody stood?
       const cells = new Map(), K = (x, z) => Math.floor(x) + ',' + Math.floor(z), A = [0, 1, 2, 3].map(() => new V()); for (const p of spots.values()) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const k = K(p[0] + i, p[2] + j); (cells.get(k) || cells.set(k, []).get(k)).push(p); } g.scene.updateMatrixWorld(); g.scene.traverse(o => { const E = o.geometry, m = o.material, p = E?.attributes.position; if (!o.isMesh || o.isInstancedMesh || E.isInstancedBufferGeometry || !p || !(m.vertexColors || m.map)) return; if (!E.boundingSphere) E.computeBoundingSphere(); v.copy(E.boundingSphere.center).applyMatrix4(o.matrixWorld); if (Math.hypot(v.x - L.bottom.x, v.z - L.bottom.z) > E.boundingSphere.radius + 30) return; const X = E.index, n = (X ? X.count : p.count) / 3, [a, b, c, s] = A;

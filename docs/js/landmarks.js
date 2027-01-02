@@ -28,14 +28,60 @@ export function build(scene, solids) {
 function gazex(P, hit) { // the bent steel pipe above Pete's Peril that patrol fires to bring snow down
   const R = run("Pete's Peril"); if (!R) return; const p = pointOn(R, 3), x = p.x + p.dz * 7, z = p.z - p.dx * 7, ry = Math.atan2(-p.dx, -p.dz); P.at(at(x, z, ry)); const c = '#7f898d', o = { s: 18, m: .35, r: .45 }; P.rod(V(0, -1, 1.6), V(0, 2.4, 1.6), .16, '#5d666a', { s: 10 }).rod(V(0, -1.5, 3.4), V(0, 3.0, 3.0), .42, c, o); P.pipe([V(0, 2.8, 3.0), V(0, 3.7, 2.5), V(0, 3.95, 1.6), V(0, 3.7, .2), V(0, 3.0, -2.4)], .42, c, o); P.rod(V(0, 3.05, -2.2), V(0, 2.7, -3.2), .50, c, { ...o, r2: .56 }); P.box(1.3, .9, .5, 1.5, .8, 3.2, '#c7cbc8', { r: .6 }).at(null); hit(x, z, .8, 4, 'Hit the avalanche pipe');
 }
+/** Temporary approach barriers, in three-metre steps from 7.5 m behind the wheel (on either side).
+ * Lakeview's two-sided access is confirmed by local skiers; the exact gap lengths and offsets are estimates.
+ * Reference: Duke Outdoors Adventures, Alpine Meadows ski guide (2026), 4:55 Sherwood, 8:05 Scott,
+ * 10:30 Lakeview, 13:37 Roundhouse: https://www.youtube.com/watch?v=W4dd13y_uR4
+ * Lakeview: https://unofficialalpine.com/?p=24102 */
+export function queueBarrierLayout(name) {
+  if (name === 'Lakeview') return { kind: 'rope', sections: [[0, 2], [4, 8]] };
+  if (name === 'Sherwood Express') return { kind: 'rope', sections: [[0, 8]] };
+  if (name === 'Scott' || name === 'Roundhouse') return { kind: 'green', sections: [[0, 8]] };
+  return { kind: 'mesh', sections: [[0, 8]] };
+}
 /** Boards, banners, fences and markers that patrol sets in the snow: put up again whenever its depth changes. */
 export function set(root, posts) {
   const P = new Parts(), y = heightBase, post = (x, z, h, r = .07, c = '#2f2a26') => { P.rod(V(x, y(x, z) - 1, z), V(x, y(x, z) + h, z), r, c, { s: 8, r: .8 }); posts.push({ x, z, r: r + .05, h, soft: 1, why: 'Hit a sign' }); };
   // map boards: the front of the mountain over the back of it, in a black frame on two posts; the one at the top of Summit Six shares a big board with the planks
   const map = board.map ??= mapPanel(), hang = (x, yy, z, w, h, fx, fz) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), map.material); m.castShadow = m.receiveShadow = true; root.add(facing(m, x, yy, z, fx, fz)); };
   for (const B of boards) if (B.map) hang(B.map.x, B.map.y, B.map.z, B.map.w, B.map.h, B.map.fx, B.map.fz); for (const M of MAPS) { const { x, z, fx, fz } = M.at ??= place(...M.near, ...M.from, 1.3, 16), w = 2.6, h = 2.45, yy = hangAt(x, z, 2.0) + h / 2, ry = Math.atan2(fx, fz); hang(x, yy, z, w, h, fx, fz); P.box(w + .14, h + .14, .05, x - fx * .04, yy, z - fz * .04, '#15181a', { ry, r: .5 }); for (const k of [-1, 1]) { const px = x + fz * k - fx * .1, pz = z - fx * k - fz * .1, g = y(px, pz); P.rod(V(px, g - .8, pz), V(px, yy + h / 2, pz), .055, '#1c2023', { s: 8, r: .6 }); posts.push({ x: px, z: pz, r: .14, h: 4, soft: 1, why: 'Hit a sign' }); } }
-  // red mesh along the lift lines
-  const mesh = board.mesh ??= board(1, 1, 128, (g, w) => { g.clearRect(0, 0, w, w); g.fillStyle = 'rgba(196,38,34,.95)'; for (let k = 0; k < 16; k++) { g.fillRect(0, k * 8, w, 2.6); g.fillRect(k * 8, 0, 2.6, w); } }, { clear: 1 }).material; mesh.map.wrapS = THREE.RepeatWrapping; mesh.alphaTest = .2; mesh.side = THREE.DoubleSide; for (const L of lifts) { if (!L.seats || L.seats < 3) continue; const b = L.bottom, d = b.d; for (const s of [-1, 1]) { const G = [], U = [], ix = [], w = L.gauge + 1.4; for (let k = 0; k <= 8; k++) { const a = 7.5 + k * 3, o = s * (w + k * .55), x = b.x - d[0] * a - d[1] * o, z = b.z - d[1] * a + d[0] * o, yy = y(x, z); G.push(x, yy + .05, z, x, yy + 1.15, z); U.push(k * 2.6, 0, k * 2.6, 1); if (k) { const i = k * 2; ix.push(i - 2, i, i - 1, i - 1, i, i + 1); } if (k % 2 === 0) P.rod(V(x, yy - .3, z), V(x, yy + 1.35, z), .025, '#c42622', { s: 6 }); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(G, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(ix); g.computeVertexNormals(); const m = new THREE.Mesh(g, mesh); m.receiveShadow = true; root.add(m); } }
+  // Temporary approach fences: distinguish observed rope lines and low green mesh from the generic red net.
+  // The gaps are separate strips, so neither mesh nor ropes bridge Lakeview's entrances.
+  const net = green => {
+    const key = green ? 'queueGreen' : 'mesh', mesh = (board[key] ??= board(1, 1, 128, (g, w) => {
+      g.clearRect(0, 0, w, w); g.fillStyle = green ? 'rgba(38,85,66,.95)' : 'rgba(196,38,34,.95)';
+      for (let k = 0; k < 16; k++) { g.fillRect(0, k * 8, w, green ? 3.5 : 2.6); g.fillRect(k * 8, 0, green ? 3.5 : 2.6, w); }
+    }, { clear: 1 })).material;
+    mesh.map.wrapS = THREE.RepeatWrapping; mesh.alphaTest = .2; mesh.side = THREE.DoubleSide; return mesh;
+  };
+  for (const L of lifts) {
+    if (!L.seats || L.seats < 3) continue;
+    const b = L.bottom, d = b.d, { kind, sections } = queueBarrierLayout(L.name), green = kind === 'green', rope = kind === 'rope', w = L.gauge + 1.4;
+    for (const s of [-1, 1]) for (const [start, end] of sections) {
+      const G = [], U = [], ix = []; let prev = null;
+      for (let k = start; k <= end; k++) {
+        const a = 7.5 + k * 3, o = s * (w + k * .55), x = b.x - d[0] * a - d[1] * o, z = b.z - d[1] * a + d[0] * o, yy = y(x, z);
+        if (rope) {
+          // Small red poles and a thin dark rope, in the same batched Parts mesh.
+          const p = V(x, yy + 1.05, z);
+          if (prev) {
+            const mx = (prev.x + x) / 2, mz = (prev.z + z) / 2, mid = V(mx, Math.max((prev.y + p.y) / 2 - .08, y(mx, mz) + .6), mz);
+            P.rod(prev, mid, .009, '#45403a', { s: 4 }).rod(mid, p, .009, '#45403a', { s: 4 });
+          }
+          prev = p;
+        } else {
+          G.push(x, yy + (green ? .55 : .05), z, x, yy + (green ? 1.02 : 1.15), z);
+          U.push(k * 2.6, 0, k * 2.6, 1);
+          if (k > start) { const i = (k - start) * 2; ix.push(i - 2, i, i - 1, i - 1, i, i + 1); }
+        }
+        if (rope || k % 2 === 0 || k === start || k === end) P.rod(V(x, yy - .3, z), V(x, yy + (rope ? 1.2 : 1.35), z), .025, '#c42622', { s: 6 });
+      }
+      if (!rope) {
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(G, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(ix); g.computeVertexNormals();
+        const m = new THREE.Mesh(g, net(green)); m.receiveShadow = true; root.add(m);
+      }
+    }
+  }
   // round orange markers beside the lift towers on the busiest line, blue pads are in lifts.js
   P.split(root, 200, { small: 1 });
 }
