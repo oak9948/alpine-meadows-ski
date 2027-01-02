@@ -184,9 +184,21 @@ export const BUMP = .82;
 // ---------- jumps: snow pushed up by the park cats ----------
 const PN = 16; let pk = [], pb = []; export function setParks(F, B) { pk = F; pb = B; const u = TG.uPk.value, q = TG.uPkB.value; for (let i = 0; i < PN; i++) { const f = F[i] || [0, 0, 1, 0, 1, 0, 0, 1]; u[i * 2].set(f[0], f[1], f[2], f[3]); u[i * 2 + 1].set(f[4], f[5], f[6], f[7]); } for (let i = 0; i < 2; i++) q[i].set(...(B[i] || [1e6, 1e6, 1]), 0); }
 export const inPark = (x, z) => pb.some(b => Math.hypot(x - b[0], z - b[1]) < b[2]);
-export function parkAt(x, z) { if (!inPark(x, z)) return 0; let y = 0; for (const [ox, oz, dx, dz, a, h, b, c] of pk) { const s = (x - ox) * dx + (z - oz) * dz; if (s <= 0 || s >= a + b + c) continue; const t = Math.abs((x - ox) * -dz + (z - oz) * dx), w = 2.75 + h * .6, m = .7 + h * .9; if (t > w + m) continue; const p = s < a ? h * (s / a) * (s / a) : s < a + b ? h * (.95 - .05 * (s - a) / b) : h * .9 * (1 - smooth(0, 1, (s - a - b) / c)); y = Math.max(y, p * (1 - smooth(w, w + m, t))); } return y; }
+export function parkAt(x, z) { if (!inPark(x, z)) return 0; let y = 0; for (const [ox, oz, dx, dz, a, h, b, c] of pk) { const s = (x - ox) * dx + (z - oz) * dz; if (s <= 0 || s >= a + b + c) continue; const t = Math.abs((x - ox) * -dz + (z - oz) * dx), w = 2.75 + h * .6, m = .7 + h * .9; if (t > w + m) continue; const p = s < a ? h * (s / a) * (s / a) : s < a + b ? h * (1 - .10 * (s - a) / b) : h * .9 * (1 - smooth(0, 1, (s - a - b) / c)); y = Math.max(y, p * (1 - smooth(w, w + m, t))); } return y; }
+// Park crews grade the approaches and landings. A grooming ridge running
+// across a kicker would launch a skier before the lip. Match ridgeScale below.
+function ridgeScale(x, z) {
+  if (!inPark(x, z)) return 1;
+  let scale = 1;
+  for (const [ox, oz, dx, dz, a, h, b, c] of pk) {
+    const s = (x - ox) * dx + (z - oz) * dz, end = a + (b ? b + c : 11);
+    const side = Math.abs((z - oz) * dx - (x - ox) * dz) - (2.75 + h * .6);
+    scale = Math.min(scale, smooth(0, 3, Math.max(side, -s - 12, s - end - 3)));
+  }
+  return scale;
+}
 /** How much of the ground here is the ridge that a snowcat left beside its strip. */
-export const ridgeAt = (x, z, e = inside(x, z, 4) ? strip(x, z) : -8) => e < .05 && e > -7 ? berm(e) * smooth(.3, .7, cellAt(state, 4, 3, x, z)) : 0;
+export const ridgeAt = (x, z, e = inside(x, z, 4) ? strip(x, z) : -8) => e < .05 && e > -7 ? berm(e) * smooth(.3, .7, cellAt(state, 4, 3, x, z)) * ridgeScale(x, z) : 0;
 export function height(x, z) { const I = inside(x, z, 4), m = I ? lin(bump, x, z) : 0, e = I ? strip(x, z) : -8; return heightBase(x, z) + ridgeAt(x, z, e) + (I ? Lips.lipHeight(x, z) : 0) + (m > 1 ? m / 255 * BUMP * (cond?.mog ?? 1) * tile(mogT, BN, x / BT, z / BT) : 0) + (pk.length ? parkAt(x, z) : 0); }
 export function normal(x, z, out, e = .5) { return out.set(height(x - e, z) - height(x + e, z), 2 * e, height(x, z - e) - height(x, z + e)).normalize(); }
 export function rockAt(x, z) { const m = lin(rock, x, z) / 255; if (m < .05) return 0; return smooth(.42, .58, m + (noiseAt(x, z) - .5) * .5 + (noiseAt(x * 5.3, z * 5.3) - .5) * .35); }
@@ -214,7 +226,18 @@ float Hout(vec2 p){float e=edge2(p),m=0.,f=0.;if(e<1.)m=cub(uMid,(p+10240.)/16.-
 float H(vec2 p){float e=edge(p);if(e<=0.)return Hin(p);if(e>=1.)return Hout(p);return mix(Hin(p),Hout(p),e);}
 vec2 muv(vec2 p){return(p-vec2(-1728.,-2048.))/vec2(3456.,4608.);}
 uniform vec4 uPk[32],uPkB[2];bool inPark(vec2 p){return distance(p,uPkB[0].xy)<uPkB[0].z||distance(p,uPkB[1].xy)<uPkB[1].z;}
-float park(vec2 p,out float mk){float y=0.;mk=0.;for(int i=0;i<16;i++){vec4 o=uPk[i*2],q=uPk[i*2+1];if(q.y<=0.)continue;vec2 d=p-o.xy;float s=dot(d,o.zw);if(s<=0.||s>=q.x+q.z+q.w)continue;float t=abs(dot(d,vec2(-o.w,o.z))),w=2.75+q.y*.6,m=.7+q.y*.9;if(t>w+m)continue;float h=s<q.x?q.y*(s/q.x)*(s/q.x):s<q.x+q.z?q.y*(.95-.05*(s-q.x)/max(q.z,.01)):q.y*.9*(1.-smoothstep(0.,1.,(s-q.x-q.z)/q.w));h*=1.-smoothstep(w,w+m,t);if(h>y){y=h;if(q.y>.6&&t<w)mk=max(smoothstep(.16,.08,abs(s-q.x+.22)),smoothstep(.13,.06,abs(t-w+.25))*step(q.x*.35,s)*step(s,q.x));}}return y;}
+float ridgeScale(vec2 p){
+  if(!inPark(p))return 1.;
+  float scale=1.;
+  for(int i=0;i<16;i++){
+    vec4 o=uPk[i*2],q=uPk[i*2+1];if(q.y<=0.)continue;
+    vec2 d=p-o.xy;float s=dot(d,o.zw),endPos=q.x+(q.z>0.?q.z+q.w:11.);
+    float side=abs(dot(d,vec2(-o.w,o.z)))-(2.75+q.y*.6);
+    scale=min(scale,smoothstep(0.,3.,max(side,max(-s-12.,s-endPos-3.))));
+  }
+  return scale;
+}
+float park(vec2 p,out float mk){float y=0.;mk=0.;for(int i=0;i<16;i++){vec4 o=uPk[i*2],q=uPk[i*2+1];if(q.y<=0.)continue;vec2 d=p-o.xy;float s=dot(d,o.zw);if(s<=0.||s>=q.x+q.z+q.w)continue;float t=abs(dot(d,vec2(-o.w,o.z))),w=2.75+q.y*.6,m=.7+q.y*.9;if(t>w+m)continue;float h=s<q.x?q.y*(s/q.x)*(s/q.x):s<q.x+q.z?q.y*(1.-.10*(s-q.x)/max(q.z,.01)):q.y*.9*(1.-smoothstep(0.,1.,(s-q.x-q.z)/q.w));h*=1.-smoothstep(w,w+m,t);if(h>y){y=h;if(q.y>.6&&t<w)mk=max(smoothstep(.16,.08,abs(s-q.x+.22)),smoothstep(.13,.06,abs(t-w+.25))*step(q.x*.35,s)*step(s,q.x));}}return y;}
 uniform float uBerm;uniform sampler2D uState;float berm(float e){return uBerm*smoothstep(.05,-.4,e)*smoothstep(-7.,-.6,e);}
  float wellKeep(float e,float night){return 1.-smoothstep(.25,.85,smoothstep(-.3,.3,e)*smoothstep(.3,.7,night));}
 `+Lips.GLLIP+`
@@ -231,7 +254,7 @@ export function makeTerrain(flin = false) { // flin: the graphics chip can blend
   const make = OUT => raw({ side: OUT ? THREE.FrontSide : THREE.DoubleSide, /* under a lip you look at the snow from below */ uniforms: TG, defines: OUT ? { OUTER: 1, SHADE: 'baked(vP.xz).r' } : { SHADE: 'sunShade(vP)', ...(flin ? { FLIN: 1 } : {}) }, vertexShader: `
 attribute vec3 patchAt;varying vec3 vP;varying float vD,vF;uniform float uHC,uMogK;uniform sampler2D uTr;uniform vec4 uTrO;` + GLH + `
 void main(){float s=patchAt.z;vec2 wp=patchAt.xy+position.xz*s;float d=length(vec3(wp-cameraPosition.xz,uHC)),r=s*${K}.;float k=clamp((d-r*.74)/(r*.22),0.,1.);wp-=fract(position.xz*${Q / 2}.)*2.*k*s/${Q}.;
- float y=H(wp),rk=0.;if(d<420.&&edge(wp)<=0.){vec4 m=textureLod(uM,muv(wp),0.);if(m.g>.004)y+=m.g*uMogK*${BUMP}*1.2*textureLod(uMog,wp/${BT}.,0.).r;if(d<110.){float e=(m.r-.5)*16.;if(e<.05&&e>-7.)y+=berm(e)*smoothstep(.3,.7,textureLod(uState,muv(wp),0.).a)*(1.-smoothstep(80.,110.,d));}if(inPark(wp)){float k0;y+=park(wp,k0);}if(d<160.&&m.b>.05){rk=rockF(wp,m.b);y+=rk*(textureLod(uMog,wp*(3.1/90.),0.).a-.42)*.9*(1.-smoothstep(90.,160.,d));}}
+ float y=H(wp),rk=0.;if(d<420.&&edge(wp)<=0.){vec4 m=textureLod(uM,muv(wp),0.);if(m.g>.004)y+=m.g*uMogK*${BUMP}*1.2*textureLod(uMog,wp/${BT}.,0.).r;if(d<110.){float e=(m.r-.5)*16.;if(e<.05&&e>-7.)y+=ridgeScale(wp)*berm(e)*smoothstep(.3,.7,textureLod(uState,muv(wp),0.).a)*(1.-smoothstep(80.,110.,d));}if(inPark(wp)){float k0;y+=park(wp,k0);}if(d<160.&&m.b>.05){rk=rockF(wp,m.b);y+=rk*(textureLod(uMog,wp*(3.1/90.),0.).a-.42)*.9*(1.-smoothstep(90.,160.,d));}}
 
  // a lip: the last points before its edge are drawn onto the edge, the next ones go back in under it, the ones after that stand at its foot
  vF=0.;if(d<450.&&edge(wp)<=0.){vec2 lp=textureLod(uLip,muv(wp),0.).rg;if(lp.y>.004){float A=lp.y*8.*(1.-smoothstep(300.,450.,d)),q=lp.x*34.-15.,c=s/${Q}.*(1.+k);float q1=q;vec3 lg=q>-.5*c&&q<2.7*c?lipG(muv(wp)):vec3(0.);if(lg.z>.72){bool fine=c<.7; /* in a tight bend the edge has no clear direction, and folding it would tear the surface */ q1=q<=.72*c?0.:fine&&q<=1.7*c?-uOver*A-.02:.12;vF=q<=.72*c?0.:fine&&q<=1.7*c?.45:1.;if(!fine&&q>1.72*c)q1=q;wp+=lg.xy*(q1-q);y=H(wp)+(vF<.1?.9*A:vF<.9?mix(.9*A,.26*A,.5):lipY(max(q1,.35+.05*A),A));}else{y+=lipY(q,A);vF=q>0.?1.:0.;}}}
@@ -288,7 +311,7 @@ void main(){
   // where the wind has been at it
   float ws=sv.g*rough,fs=1.-smoothstep(120.,460.,dist);if(fs>0.&&ws>.02){vec2 wc=vec2(-uWindD.y,uWindD.x);vec3 c=det(vec2(dot(p,uWindD),dot(p,wc))/14.,2.);vec2 nn=(c.rg-.5)*2.;N.xz+=(uWindD*nn.x+wc*nn.y)*ws*fs*2.7;ao*=1.-(.5-c.b)*.35*ws*fs;}
   // the edge of a strip: a rounded ridge of crumbs, and the step up to loose snow after a storm
-  if(night>.01&&rim<.3&&rim>-1.6&&dist<220.){vec2 ge=vec2(texture2D(uM,muv(p+vec2(1.,0.))).r-m.r,texture2D(uM,muv(p+vec2(0.,1.))).r-m.r)*16.;float q0=(berm(rim+.12)-berm(rim-.12))/.24,nr=1.-smoothstep(120.,220.,dist);N.xz-=ge*q0*1.15*night*nr;ao*=1.-.35*smoothstep(-.35,.05,rim)*smoothstep(.5,.1,rim)*min(1.,uBerm*3.)*night*nr;if(dist<60.){vec3 c=det(p/1.7,1.);N.xz+=(c.rg-.5)*2.4*night*smoothstep(-1.5,-.5,rim)*smoothstep(.1,-.25,rim)*(1.-smoothstep(30.,60.,dist));}}
+  if(night>.01&&rim<.3&&rim>-1.6&&dist<220.){vec2 ge=vec2(texture2D(uM,muv(p+vec2(1.,0.))).r-m.r,texture2D(uM,muv(p+vec2(0.,1.))).r-m.r)*16.;float q0=(berm(rim+.12)-berm(rim-.12))/.24,nr=ridgeScale(p)*(1.-smoothstep(120.,220.,dist));N.xz-=ge*q0*1.15*night*nr;ao*=1.-.35*smoothstep(-.35,.05,rim)*smoothstep(.5,.1,rim)*min(1.,uBerm*3.)*night*nr;if(dist<60.){vec3 c=det(p/1.7,1.);N.xz+=(c.rg-.5)*2.4*night*nr*smoothstep(-1.5,-.5,rim)*smoothstep(.1,-.25,rim)*(1.-smoothstep(30.,60.,dist));}}
   // corduroy: ridges, a seam where two passes of the cat overlap, a slightly different tone on each pass, and scratches once skiers have been on it
   float seam=0.,tone=1.;if(cat>.03&&dist<700.){float s=lane(p);if(abs(s)<200.){float hide=1.-smoothstep(.01,.09,uSnow.x),far=1.-smoothstep(350.,700.,dist),ps=(fract(s/5.+.5)-.5)*5.,th=hash(vec2(floor(s/5.),3.))-.5;tone=1.+th*.11*hide*far*(1.-.45*uSnow.w)*cat;
    if(dist<190.){vec4 q=vec4(lane(p+vec2(.75,0.)),lane(p-vec2(.75,0.)),lane(p+vec2(0.,.75)),lane(p-vec2(0.,.75)));vec2 gd=vec2(q.x-q.y,q.z-q.w)/1.5;float gl=length(gd),bend=abs(q.x+q.y+q.z+q.w-4.*s)/.5625;if(gl>.45&&gl<1.8){
