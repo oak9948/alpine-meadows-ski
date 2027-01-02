@@ -9,12 +9,12 @@
 <meta property="og:description" content="Paste a snow report and ski the real Alpine Meadows on that snow: 109 named runs, 12 lifts, powder, tree wells and jump parks.">
 <meta property="og:image" content="https://oak9948.github.io/alpine-meadows-ski/preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#12382c">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312382c'/%3E%3Cpath d='M4 25 13 9l5 8 3-5 7 13z' fill='%23fff'/%3E%3Cpath d='m13 9 3 5-3 2-3-2z' fill='%23f5b700'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0d2232">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d2232'/%3E%3Cpath d='M4 25 13 9l5 8 3-5 7 13z' fill='%23fff'/%3E%3Cpath d='m13 9 3 5-3 2-3-2z' fill='%23f5b700'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=26">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=26","./js/brush.js":"./js/brush.js?v=26","./js/core.js":"./js/core.js?v=26","./js/dog.js":"./js/dog.js?v=26","./js/dogpack.js":"./js/dogpack.js?v=26","./js/dogs.js":"./js/dogs.js?v=26","./js/fences.js":"./js/fences.js?v=26","./js/forest.js":"./js/forest.js?v=26","./js/friends.js":"./js/friends.js?v=26","./js/gear.js":"./js/gear.js?v=26","./js/hills.js":"./js/hills.js?v=26","./js/landmarks.js":"./js/landmarks.js?v=26","./js/lifts.js":"./js/lifts.js?v=26","./js/lips.js":"./js/lips.js?v=26","./js/lines.js":"./js/lines.js?v=26","./js/link.js":"./js/link.js?v=26","./js/map.js":"./js/map.js?v=26","./js/parks.js":"./js/parks.js?v=26","./js/parts.js":"./js/parts.js?v=26","./js/people.js":"./js/people.js?v=26","./js/physics.js":"./js/physics.js?v=26","./js/report.js":"./js/report.js?v=26","./js/reportui.js":"./js/reportui.js?v=26","./js/runs.js":"./js/runs.js?v=26","./js/signs.js":"./js/signs.js?v=26","./js/skier.js":"./js/skier.js?v=26","./js/sky.js":"./js/sky.js?v=26","./js/snowfx.js":"./js/snowfx.js?v=26","./js/stations.js":"./js/stations.js?v=26","./js/terrain.js":"./js/terrain.js?v=26","./js/village.js":"./js/village.js?v=26","./js/winter.js":"./js/winter.js?v=26"}}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800&family=Overpass:wght@500;700;800;900&display=swap">
+<link rel="stylesheet" href="style.css?v=27">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=27","./js/brush.js":"./js/brush.js?v=27","./js/core.js":"./js/core.js?v=27","./js/dog.js":"./js/dog.js?v=27","./js/dogpack.js":"./js/dogpack.js?v=27","./js/dogs.js":"./js/dogs.js?v=27","./js/fences.js":"./js/fences.js?v=27","./js/forest.js":"./js/forest.js?v=27","./js/friends.js":"./js/friends.js?v=27","./js/gear.js":"./js/gear.js?v=27","./js/hills.js":"./js/hills.js?v=27","./js/landmarks.js":"./js/landmarks.js?v=27","./js/lifts.js":"./js/lifts.js?v=27","./js/lips.js":"./js/lips.js?v=27","./js/lines.js":"./js/lines.js?v=27","./js/link.js":"./js/link.js?v=27","./js/map.js":"./js/map.js?v=27","./js/parks.js":"./js/parks.js?v=27","./js/parts.js":"./js/parts.js?v=27","./js/people.js":"./js/people.js?v=27","./js/physics.js":"./js/physics.js?v=27","./js/report.js":"./js/report.js?v=27","./js/reportui.js":"./js/reportui.js?v=27","./js/runs.js":"./js/runs.js?v=27","./js/signs.js":"./js/signs.js?v=27","./js/skier.js":"./js/skier.js?v=27","./js/sky.js":"./js/sky.js?v=27","./js/snowfx.js":"./js/snowfx.js?v=27","./js/stations.js":"./js/stations.js?v=27","./js/terrain.js":"./js/terrain.js?v=27","./js/village.js":"./js/village.js?v=27","./js/winter.js":"./js/winter.js?v=27"}}</script>
 </head>
 <body data-state="load">
 <canvas id="view" aria-label="Ski game"></canvas>
@@ -22,32 +22,97 @@
 <div id="tags" aria-hidden="true" hidden></div>
 <div id="nub" hidden><i id="knob"></i></div>
 
+<svg class="symbols" aria-hidden="true" width="0" height="0">
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+  <symbol id="i-lift" viewBox="0 0 24 24"><path d="M2 8l20-6M12 5v5l-4 3v6h10l2-5M5 16v6h14"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 2v20M9 4l3 3 3-3M9 20l3-3 3 3M3 7l18 10M3 10.5l4-1.2L6 5M18 19l-1-4.3 4-1.2M3 17 21 7M3 13.5l4 1.2L6 19M18 5l-1 4.3 4 1.2"/></symbol>
+  <symbol id="i-peak" viewBox="0 0 24 24"><path d="M2 19 10 4l5 9 3-5 5 11H2ZM7 10l3 2 3-2"/></symbol>
+  <symbol id="i-vertical" viewBox="0 0 24 24"><path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5"/></symbol>
+  <symbol id="i-runs" viewBox="0 0 24 24"><path d="M5 22V3m0 1c6-5 8 5 15 0v10c-7 5-9-5-15 0"/></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M9 11a4 4 0 1 1 0-8 4 4 0 1 1 0 8M16 3a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5v2"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 24 24"><path d="M6 15Q12 5 18 15C22 21 17 22 14 21Q12 20 10 21C7 22 2 21 6 15ZM7 5a1.7 2.6 0 1 0 3.4 0A1.7 2.6 0 1 0 7 5Zm7 0a1.7 2.6 0 1 0 3.4 0A1.7 2.6 0 1 0 14 5ZM2 10a1.5 2 0 1 0 3 0 1.5 2 0 1 0-3 0Zm17 0a1.5 2 0 1 0 3 0 1.5 2 0 1 0-3 0Z"/></symbol>
+  <symbol id="i-skis" viewBox="0 0 24 24"><path d="M3 21 15 4q1-2 4-2 1 3-1 5L6 23ZM8 10 6 7Q4 5 5 2q3 0 4 2l2 3m5 8 5 6-3 2-5-6"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20ZM9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 1 0 0 20ZM12 11v6M12 7h.01"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m0-5-5 5"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
+  <symbol id="crest" viewBox="0 0 88 64">
+    <path fill="#ffca39" d="M20 14a30 30 0 0 1 50 0Z"/>
+    <path fill="#ff9137" d="M19 17h52l3 8H16Z"/>
+    <path fill="#ff5935" d="M15 28h60v10H15Z"/>
+    <path fill="#0d2232" d="M5 55 31 20l7 8 13-17 33 44Z"/>
+    <path fill="white" d="M0 59 31 26l6 8-5 7-2-6-12 17 6-4-6 11Zm22 0 29-41 37 41H71L54 33l3 14-7-6-7 10 2-12-14 20Z"/>
+  </symbol>
+</svg>
 <main id="home" hidden>
-  <header><h1>Alpine Meadows</h1><p>Ski simulation</p></header>
-  <aside id="snowcard" aria-labelledby="repday">
-    <div class="head"><h2>Snow report</h2><span id="repday"></span><button id="repon" role="switch" aria-checked="true" aria-label="Use the snow report"><i></i><b>On</b></button></div>
+  <header class="mast">
+    <h1><svg class="crest" aria-hidden="true"><use href="#crest"/></svg><span>Alpine<br>Meadows</span></h1>
+    <button id="conditionsbtn" aria-haspopup="dialog" aria-controls="conditions" title="Snow report, time and sky">
+      <svg class="icon" aria-hidden="true"><use href="#i-snow"/></svg><span>Conditions<b id="forecast"></b></span><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+    </button>
+  </header>
+  <section class="start" aria-labelledby="liftname">
+    <p id="closed" hidden>Closed in this report. You can still ski here.</p>
+    <div class="selector">
+      <div class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-lift"/></svg> Starting lift</div>
+      <div class="cycle">
+        <button id="prevlift" aria-label="Previous lift" title="Previous lift (←)"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+        <button id="nextlift" aria-label="Next lift" title="Next lift (→)"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
+      </div>
+    </div>
+    <h2 id="liftname" aria-live="polite"></h2>
+    <p id="liftinfo">
+      <span><svg class="icon" aria-hidden="true"><use href="#i-peak"/></svg><b id="elevation"></b> summit</span>
+      <span><svg class="icon" aria-hidden="true"><use href="#i-vertical"/></svg><b id="vertical"></b> vertical</span>
+      <span><svg class="icon" aria-hidden="true"><use href="#i-runs"/></svg><b id="runCount"></b> runs</span>
+    </p>
+    <div class="actions">
+      <button id="go" class="main">Go skiing <svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></button>
+      <button id="alllifts" aria-haspopup="dialog" aria-controls="liftpicker"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg> All lifts</button>
+      <button id="homemap"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg> Trail map</button>
+    </div>
+  </section>
+  <footer class="tools">
+    <button id="friendsbtn"><svg class="icon" aria-hidden="true"><use href="#i-friends"/></svg><span>Ski with friends</span></button>
+    <button id="dogbtn"><svg class="icon" aria-hidden="true"><use href="#i-paw"/></svg><span>Pick a companion</span></button>
+    <button id="skibtn"><svg class="icon" aria-hidden="true"><use href="#i-skis"/></svg><span>Skis: All-mountain</span></button>
+    <button id="howbtn"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg>How to ski</button>
+    <button id="aboutbtn" aria-label="About the game" title="About the game" aria-haspopup="dialog" aria-controls="about"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>
+  </footer>
+  <dialog id="liftpicker" aria-labelledby="lifthead">
+    <header><h2 id="lifthead">Starting lift</h2><button class="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <p id="waitsay"></p>
+    <div id="lifts" role="group" aria-label="Pick a chairlift"></div>
+    <footer><button class="close">Done</button><button id="liftgo" class="main">Go skiing <svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></button></footer>
+  </dialog>
+  <dialog id="conditions" aria-labelledby="weatherhead">
+    <header><h2 id="weatherhead">Conditions</h2><button class="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <div class="options">
+      <label>Time<select id="hour"></select></label>
+      <label>Sky<select id="sky"></select></label>
+    </div>
+    <p id="repfrom" hidden></p>
+    <aside id="snowcard" aria-labelledby="snowtitle">
+    <div class="head"><h2 id="snowtitle">Snow report</h2><span id="repday"></span><button id="repon" role="switch" aria-checked="true" aria-label="Use the snow report"><i></i><b>On</b></button></div>
     <dl id="repnums"></dl>
     <p id="repsay"></p>
-    <p id="repfrom" hidden></p>
+
     <div id="repdays" role="group" aria-label="Pick a day to ski" hidden></div>
     <div class="acts"><button id="feed" class="main">Paste a report</button><button id="sensors">Live snow sensors</button></div>
     <p id="repsrc"></p>
   </aside>
-  <section>
-    <div class="now"><h2 id="liftname"></h2><p id="liftinfo"></p><p id="waitsay"></p></div>
-    <div id="lifts" role="group" aria-label="Pick a chairlift"></div>
-    <div class="row">
-      <button id="go" class="main">Go skiing</button>
-      <button id="friendsbtn">Ski with friends</button>
-      <button id="dogbtn">Pick a companion</button><button id="skibtn">Skis: All-mountain</button>
-      <label>Time <select id="hour"></select></label>
-      <label>Sky <select id="sky"></select></label>
-      <button id="homemap">Trail map</button>
-      <button id="howbtn">How to ski</button>
-    </div>
-    <p class="keys"><span><kbd>←</kbd><kbd>→</kbd> Carve</span> <span><kbd>↑</kbd> Push, tuck</span> <span><kbd>↓</kbd> Brake</span> <span><kbd>Space</kbd> Jump</span> <span><kbd>1</kbd><kbd>2</kbd> Chase, goggles</span> <span><kbd>G</kbd> Wipe goggles</span> <span><kbd>T</kbd> Map</span> <span><kbd>L</kbd> Run names</span> <span><kbd>R</kbd> Restart</span> <span><kbd>F</kbd> Full screen</span> <span><kbd>Esc</kbd> Pause</span></p>
+  </dialog>
+  <dialog id="about" aria-labelledby="abouthead">
+    <header><h2 id="abouthead">Alpine Meadows</h2><button class="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
+    <p>Ski simulation</p>
     <p class="credit">An unofficial fan game, not connected with Palisades Tahoe. Inspired by Nick Atkins’ <a href="https://palisades.slippytoad.com/">Palisades Tahoe Ski Simulation</a>. Terrain and trees: USGS laser survey. Snow cover and surroundings: contains modified Copernicus Sentinel data 2017 to 2026. Live snow: USDA NRCS. Live weather: <a href="https://open-meteo.com/">Open-Meteo</a>. Distant heights: Mapzen terrain tiles. Lines, lifts and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="https://github.com/oak9948/alpine-meadows-ski">How it was made</a></p>
-  </section>
+  </dialog>
 </main>
 
 <section id="report" hidden role="dialog" aria-modal="true" aria-labelledby="rephead">
@@ -65,11 +130,12 @@
 <section id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howhead"><div class="in" tabindex="-1">
   <h2 id="howhead">How to ski</h2>
   <ul>
-    <li><img src="tex/how-push.webp?v=26" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowUp KeyW">↑</kbd></span>Push off</h3><p class="tap">Drag up</p><p>Hold to get moving. Keep holding to tuck and go faster.</p></li>
-    <li><img src="tex/how-turn.webp?v=26" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowLeft KeyA">←</kbd><kbd data-k="ArrowRight KeyD">→</kbd></span>Turn</h3><p class="tap">Drag sideways</p><p>Hold to carve. Turning across the hill slows you down.</p></li>
-    <li><img src="tex/how-brake.webp?v=26" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowDown KeyS">↓</kbd></span>Brake</h3><p class="tap">Brake button</p><p>Hold to slow down and stop.</p></li>
-    <li><img src="tex/how-jump.webp?v=26" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="Space">Space</kbd></span>Jump</h3><p class="tap">Jump button</p><p>Hold, then let go. Hold longer to jump higher.</p></li>
+    <li><img src="tex/how-push.webp?v=27" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowUp KeyW">↑</kbd></span>Push off</h3><p class="tap">Drag up</p><p>Hold to get moving. Keep holding to tuck and go faster.</p></li>
+    <li><img src="tex/how-turn.webp?v=27" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowLeft KeyA">←</kbd><kbd data-k="ArrowRight KeyD">→</kbd></span>Turn</h3><p class="tap">Drag sideways</p><p>Hold to carve. Turning across the hill slows you down.</p></li>
+    <li><img src="tex/how-brake.webp?v=27" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowDown KeyS">↓</kbd></span>Brake</h3><p class="tap">Brake button</p><p>Hold to slow down and stop.</p></li>
+    <li><img src="tex/how-jump.webp?v=27" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="Space">Space</kbd></span>Jump</h3><p class="tap">Jump button</p><p>Hold, then let go. Hold longer to jump higher.</p></li>
   </ul>
+  <details><summary>Keyboard shortcuts</summary><p class="keys"><span><kbd>←</kbd><kbd>→</kbd> Carve</span> <span><kbd>↑</kbd> Push, tuck</span> <span><kbd>↓</kbd> Brake</span> <span><kbd>Space</kbd> Jump</span> <span><kbd>1</kbd><kbd>2</kbd> Chase, goggles</span> <span><kbd>G</kbd> Wipe goggles</span> <span><kbd>T</kbd> Map</span> <span><kbd>L</kbd> Run names</span> <span><kbd>R</kbd> Restart</span> <span><kbd>F</kbd> Full screen</span> <span><kbd>Esc</kbd> Pause</span></p></details>
   <footer><p>Follow the yellow arrow to your run, then to a chairlift. Stop beside the lift to ride back up.</p><button id="howgo" class="main">Got it</button></footer>
 </div></section>
 
@@ -111,7 +177,7 @@
   <div class="bl"><canvas id="mini" width="340" height="340" role="button" aria-label="Open the trail map"></canvas><div><span id="sym"></span><b id="run"></b><span id="grade"></span></div></div>
   <div class="br"><b id="speed">0</b><span id="unit">mph</span></div>
   <button id="boardbtn" class="main" hidden>Ride<kbd>Enter</kbd></button>
-  <button id="pausebtn">Pause</button>
+  <button id="pausebtn" aria-label="Pause" title="Pause (Esc)"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button>
   <div class="touch"><button id="tbrake">Brake</button><button id="tjump">Jump</button></div>
 </div>
 <p id="note" role="status" hidden></p>
@@ -119,16 +185,31 @@
 <div id="rideui" hidden><p>Riding <b id="ridename"></b></p><div class="bar"><i id="ridebar"></i></div><div id="offs" class="seg" role="group" aria-label="Where to get off" hidden><button id="offmid">Mid-station</button><button id="offtop">Top</button></div><button id="skip" class="main">Skip to the top</button></div>
 <div id="lineui" hidden><p>In line for <b id="linename"></b></p><div class="bar"><i id="linebar"></i></div><p id="lineleft" role="status"></p><button id="lineskip" class="main">Skip the line<kbd>Enter</kbd></button></div>
 
-<section id="pause" class="panel" hidden><h2>Paused</h2><button id="resume" class="main">Keep skiing</button><button id="restart">Restart the run</button><button id="pausemap">Trail map</button><button id="friendspause">Ski with friends</button><button id="dogpause">Pick a companion</button><button id="skipause">Skis: All-mountain</button><button id="viewbtn"></button><button id="labelbtn"></button><button id="jacket">Change jacket</button><button id="howpause">How to ski</button><button id="unitbtn"></button><button id="tohome">Pick another lift</button><label class="opt">Volume <input id="vol" type="range" min="0" max="100" step="5"></label><label class="opt">Lift lines <select id="linesopt"><option value="on">On</option><option value="skip">Always skip</option></select></label><label class="opt">Picture <select id="detail"><option value="auto">Automatic</option><option value="full">Full sharpness</option><option value="saver">Battery saver</option></select></label></section>
+<section id="pause" class="panel" hidden>
+  <h2>Paused</h2>
+  <button id="resume" class="main">Keep skiing <svg class="icon" aria-hidden="true"><use href="#i-go"/></svg></button>
+  <button id="restart">Restart the run</button><button id="pausemap">Trail map</button>
+  <button id="friendspause">Ski with friends</button><button id="howpause">How to ski</button>
+  <details id="gearMenu">
+    <summary>Gear &amp; companion</summary>
+    <button id="dogpause">Pick a companion</button><button id="skipause">Skis: All-mountain</button><button id="jacket">Change jacket</button>
+  </details>
+  <details id="settingsMenu">
+    <summary>Game settings</summary>
+    <div><button id="viewbtn"></button><button id="labelbtn"></button><button id="unitbtn"></button></div>
+    <label class="opt">Volume <input id="vol" type="range" min="0" max="100" step="5"></label><label class="opt">Lift lines <select id="linesopt"><option value="on">On</option><option value="skip">Always skip</option></select></label><label class="opt">Picture <select id="detail"><option value="auto">Automatic</option><option value="full">Full sharpness</option><option value="saver">Battery saver</option></select></label>
+  </details>
+  <button id="tohome">Pick another lift</button>
+</section>
 <section id="done" class="panel" hidden><h2 id="donehead"></h2><dl id="stats"></dl><p id="doneruns"></p><button id="rideagain" class="main"></button><button id="keep">Keep skiing</button><button id="donemap">Trail map</button><button id="donehome">Pick another lift</button></section>
 <section id="map" hidden><div class="sheet"><canvas id="sheet" aria-label="Trail map of Alpine Meadows. Drag to move, scroll or pinch to zoom."></canvas><div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div></div><aside><h2 id="pickname"></h2><p id="pickinfo"></p><div class="acts"><button id="skithis" class="main" disabled>Ski it</button><button id="mapback">Back</button></div><input id="find" type="search" placeholder="Find a run" aria-label="Find a run by name" autocomplete="off"><div id="runlist"></div></aside></section>
 
-<button id="sound" aria-pressed="true">Sound on</button>
-<div id="load"><h1>Alpine Meadows</h1><div class="bar"><i id="bar"></i></div><p id="loadmsg" role="status">Fetching the mountain</p></div>
+<button id="sound" aria-pressed="true" aria-label="Sound" title="Sound (M)"><svg class="icon" aria-hidden="true"><use href="#i-audio"/></svg><svg class="icon" aria-hidden="true"><use href="#i-mute"/></svg></button>
+<div id="load"><svg class="crest" aria-hidden="true"><use href="#crest"/></svg><h1>Alpine Meadows</h1><div class="bar"><i id="bar"></i></div><p id="loadmsg" role="status">Fetching the mountain</p></div>
 <script>
 // If part of the game does not arrive, try once more, then say so.
 addEventListener('error', e => { if (e.target?.tagName !== 'SCRIPT') return; let again = false; try { again = !sessionStorage.alpineRetry; sessionStorage.alpineRetry = 1; } catch { /* private window */ } if (again) return void setTimeout(() => location.reload(), 600); document.getElementById('load').classList.add('bad'); document.getElementById('loadmsg').textContent = 'The mountain did not finish loading. Check your connection, then reload the page.'; }, true);
 </script>
-<script type="module" src="js/main.js?v=26"></script>
+<script type="module" src="js/main.js?v=27"></script>
 </body>
 </html>
