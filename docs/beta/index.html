@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script src="js/diagnostics.js?v=b76233595"></script>
+<script src="js/diagnostics.js?v=b912725d3"></script>
 <meta name="robots" content="noindex">
 <title>Beta: Alpine Meadows ski simulation</title>
 <meta name="description" content="Ski the real Alpine Meadows, the Alpine side of Palisades Tahoe, in your browser. Paste a snow report and the hill matches it: depth, powder, rocks, trees, weather. Laser-surveyed ground, 109 named runs, jump parks and every chair.">
@@ -15,8 +15,8 @@
 <link rel="icon" href="tex/alpine-meadows.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=b76233595">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=b76233595","./js/brush.js":"./js/brush.js?v=b76233595","./js/core.js":"./js/core.js?v=b76233595","./js/dog.js":"./js/dog.js?v=b76233595","./js/dogpack.js":"./js/dogpack.js?v=b76233595","./js/dogs.js":"./js/dogs.js?v=b76233595","./js/fences.js":"./js/fences.js?v=b76233595","./js/forest.js":"./js/forest.js?v=b76233595","./js/friends.js":"./js/friends.js?v=b76233595","./js/gear.js":"./js/gear.js?v=b76233595","./js/hills.js":"./js/hills.js?v=b76233595","./js/landmarks.js":"./js/landmarks.js?v=b76233595","./js/lifts.js":"./js/lifts.js?v=b76233595","./js/lips.js":"./js/lips.js?v=b76233595","./js/lines.js":"./js/lines.js?v=b76233595","./js/link.js":"./js/link.js?v=b76233595","./js/map.js":"./js/map.js?v=b76233595","./js/parks.js":"./js/parks.js?v=b76233595","./js/parts.js":"./js/parts.js?v=b76233595","./js/people.js":"./js/people.js?v=b76233595","./js/physics.js":"./js/physics.js?v=b76233595","./js/report.js":"./js/report.js?v=b76233595","./js/reportui.js":"./js/reportui.js?v=b76233595","./js/runs.js":"./js/runs.js?v=b76233595","./js/signs.js":"./js/signs.js?v=b76233595","./js/skier.js":"./js/skier.js?v=b76233595","./js/sky.js":"./js/sky.js?v=b76233595","./js/snowfx.js":"./js/snowfx.js?v=b76233595","./js/stations.js":"./js/stations.js?v=b76233595","./js/terrain.js":"./js/terrain.js?v=b76233595","./js/village.js":"./js/village.js?v=b76233595","./js/winter.js":"./js/winter.js?v=b76233595"}}</script>
+<link rel="stylesheet" href="style.css?v=b912725d3">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","./js/audio.js":"./js/audio.js?v=b912725d3","./js/brush.js":"./js/brush.js?v=b912725d3","./js/core.js":"./js/core.js?v=b912725d3","./js/dog.js":"./js/dog.js?v=b912725d3","./js/dogpack.js":"./js/dogpack.js?v=b912725d3","./js/dogs.js":"./js/dogs.js?v=b912725d3","./js/fences.js":"./js/fences.js?v=b912725d3","./js/forest.js":"./js/forest.js?v=b912725d3","./js/friends.js":"./js/friends.js?v=b912725d3","./js/gear.js":"./js/gear.js?v=b912725d3","./js/hills.js":"./js/hills.js?v=b912725d3","./js/landmarks.js":"./js/landmarks.js?v=b912725d3","./js/lifts.js":"./js/lifts.js?v=b912725d3","./js/lips.js":"./js/lips.js?v=b912725d3","./js/lines.js":"./js/lines.js?v=b912725d3","./js/link.js":"./js/link.js?v=b912725d3","./js/map.js":"./js/map.js?v=b912725d3","./js/parks.js":"./js/parks.js?v=b912725d3","./js/parts.js":"./js/parts.js?v=b912725d3","./js/people.js":"./js/people.js?v=b912725d3","./js/physics.js":"./js/physics.js?v=b912725d3","./js/report.js":"./js/report.js?v=b912725d3","./js/reportui.js":"./js/reportui.js?v=b912725d3","./js/runs.js":"./js/runs.js?v=b912725d3","./js/signs.js":"./js/signs.js?v=b912725d3","./js/skier.js":"./js/skier.js?v=b912725d3","./js/sky.js":"./js/sky.js?v=b912725d3","./js/snowfx.js":"./js/snowfx.js?v=b912725d3","./js/stations.js":"./js/stations.js?v=b912725d3","./js/terrain.js":"./js/terrain.js?v=b912725d3","./js/village.js":"./js/village.js?v=b912725d3","./js/winter.js":"./js/winter.js?v=b912725d3"}}</script>
 </head>
 <body data-state="load">
 <canvas id="view" aria-label="Ski game"></canvas>
@@ -65,7 +65,7 @@
   </aside>
   <dialog id="about" aria-labelledby="abouthead">
     <header><h2 id="abouthead">Alpine Meadows</h2><button class="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></header>
-    <p>Beta ea9f115. To test: Try lift selection, weather and companion controls on desktop and mobile</p><p><a href="../">Go to the normal game</a></p>
+    <p>Beta ea9f115. To test: On desktop, try the lift buttons, keyboard shortcuts, snow report and companion picker.</p><p><a href="../">Go to the normal game</a></p>
     <p class="credit">An unofficial fan game, not connected with Palisades Tahoe. Inspired by Nick Atkins’ <a href="https://palisades.slippytoad.com/">Palisades Tahoe Ski Simulation</a>. Terrain and trees: USGS laser survey. Snow cover and surroundings: contains modified Copernicus Sentinel data 2017 to 2026. Live snow: USDA NRCS. Live weather: <a href="https://open-meteo.com/">Open-Meteo</a>. Distant heights: Mapzen terrain tiles. Lines, lifts and buildings: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. <a href="https://github.com/oak9948/alpine-meadows-ski">How it was made</a></p>
   </dialog>
 </main>
@@ -85,10 +85,10 @@
 <section id="howto" hidden role="dialog" aria-modal="true" aria-labelledby="howhead"><div class="in" tabindex="-1">
   <h2 id="howhead">How to ski</h2>
   <ul>
-    <li><img src="tex/how-push.webp?v=b76233595" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowUp KeyW">↑</kbd></span>Push off</h3><p class="tap">Drag up</p><p>Hold to get moving. Keep holding to tuck and go faster.</p></li>
-    <li><img src="tex/how-turn.webp?v=b76233595" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowLeft KeyA">←</kbd><kbd data-k="ArrowRight KeyD">→</kbd></span>Turn</h3><p class="tap">Drag sideways</p><p>Hold to carve. Turning across the hill slows you down.</p></li>
-    <li><img src="tex/how-brake.webp?v=b76233595" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowDown KeyS">↓</kbd></span>Brake</h3><p class="tap">Brake button</p><p>Hold to slow down and stop.</p></li>
-    <li><img src="tex/how-jump.webp?v=b76233595" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="Space">Space</kbd></span>Jump</h3><p class="tap">Jump button</p><p>Hold, then let go. Hold longer to jump higher.</p></li>
+    <li><img src="tex/how-push.webp?v=b912725d3" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowUp KeyW">↑</kbd></span>Push off</h3><p class="tap">Drag up</p><p>Hold to get moving. Keep holding to tuck and go faster.</p></li>
+    <li><img src="tex/how-turn.webp?v=b912725d3" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowLeft KeyA">←</kbd><kbd data-k="ArrowRight KeyD">→</kbd></span>Turn</h3><p class="tap">Drag sideways</p><p>Hold to carve. Turning across the hill slows you down.</p></li>
+    <li><img src="tex/how-brake.webp?v=b912725d3" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="ArrowDown KeyS">↓</kbd></span>Brake</h3><p class="tap">Brake button</p><p>Hold to slow down and stop.</p></li>
+    <li><img src="tex/how-jump.webp?v=b912725d3" width="560" height="420" alt=""><h3><span class="caps"><kbd data-k="Space">Space</kbd></span>Jump</h3><p class="tap">Jump button</p><p>Hold, then let go. Hold longer to jump higher.</p></li>
   </ul>
   <details><summary>Keyboard shortcuts</summary><p class="keys"><span><kbd>←</kbd><kbd>→</kbd> Carve</span> <span><kbd>↑</kbd> Push, tuck</span> <span><kbd>↓</kbd> Brake</span> <span><kbd>Space</kbd> Jump</span> <span><kbd>1</kbd><kbd>2</kbd> Chase, goggles</span> <span><kbd>G</kbd> Wipe goggles</span> <span><kbd>T</kbd> Map</span> <span><kbd>L</kbd> Run names</span> <span><kbd>R</kbd> Restart</span> <span><kbd>F</kbd> Full screen</span> <span><kbd>Esc</kbd> Pause</span></p></details>
   <footer><p>Follow the yellow arrow to your run, then to a chairlift. Stop beside the lift to ride back up.</p><button id="howgo" class="main">Got it</button></footer>
@@ -165,6 +165,6 @@
 // If part of the game does not arrive, try once more, then say so.
 addEventListener('error', e => { if (e.target?.tagName !== 'SCRIPT') return; let again = false; try { again = !sessionStorage.alpineRetry; sessionStorage.alpineRetry = 1; } catch { /* private window */ } if (again) return void setTimeout(() => location.reload(), 600); document.getElementById('load').classList.add('bad'); document.getElementById('loadmsg').textContent = 'The mountain did not finish loading. Check your connection, then reload the page.'; }, true);
 </script>
-<script type="module" src="js/main.js?v=b76233595"></script>
+<script type="module" src="js/main.js?v=b912725d3"></script>
 </body>
 </html>
