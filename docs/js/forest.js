@@ -158,7 +158,7 @@ trees.deep = .5; export const WELL = 1.15; const ease = (a, b, x) => { x = clamp
 export const wellR = h => .55 + Math.min(1.25, h * .055), wellD = t => (.35 + .5 * trees.yaw[t]) * trees.deep * ease(.12, 1.5, trees.up[t]); // the less of a tree shows, the shallower its hollow
 /** A little tree the snow has covered: not drawn, no hollow round it and nothing to hit. */
 export const buried = t => trees.small[t] && trees.up[t] < .12;
-export const wellAt = (x, z) => { let d = 0; trees.each(x, z, 1.85, t => { if (trees.h[t] < 2) return; const r = Math.hypot(trees.x[t] - x, trees.z[t] - z) / wellR(trees.h[t]); if (r < 1) d = Math.max(d, wellD(t) * (1 - ease(.12, 1, r))); }); return d * WELL; };
+export const wellAt = (x, z) => { let d = 0; trees.each(x, z, 1.85, t => { if (trees.h[t] <= 2) return; const r = Math.hypot(trees.x[t] - x, trees.z[t] - z) / wellR(trees.h[t]); if (r < 1) d = Math.max(d, wellD(t) * (1 - ease(.12, 1, r))); }); return d * WELL; };
 export const leaves = () => uf.uB.value;
 export const setLoad = (low, high, rime = 0, from = 225) => { uf.uLoad.value.set(low, high, rime, 0); const a = from * Math.PI / 180; uf.uWindF.value.set(Math.sin(a), -Math.cos(a)); trees.resnap?.(); };
 

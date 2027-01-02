@@ -80,13 +80,33 @@ export function keepClear(list) {
   const M = new Map(); for (const [x, z, y, half, , , dx, dz, grade] of list) { const R = Math.ceil((half + 5) / CELL), i0 = Math.round((x - X0) / CELL - .5), j0 = Math.round((z - Z0) / CELL - .5); for (let j = j0 - R; j <= j0 + R; j++) for (let i = i0 - R; i <= i0 + R; i++) { if (i < 0 || j < 0 || i >= NX || j >= NZ) continue; const u = X0 + (i + .5) * CELL - x, v = Z0 + (j + .5) * CELL - z; const s = u * dx + v * dz; if (Math.abs(s) > 2) continue; const k = j * NX + i, lim = y + s * grade + Math.max(0, Math.abs(u * dz - v * dx) - half - 1.1) * .62; if (lim < h0[k] + 11 && lim < (M.get(k) ?? 1e9)) M.set(k, lim); } }
   clearK = Uint32Array.from(M.keys()); clearY = Float32Array.from(M.values());
 }
+// Fill only small enclosed pits in a packed lane, not the pitch, rolls or troughs of the mountain.
+// Compare opposite points in four directions at 3 m and 6 m: a planar slope or open gully fails.
+export function fillHollows(a, mask, w, hh, packed) {
+  const changes = [];
+  for (let j = 4; j < hh - 4; j++) for (let i = 4, k = j * w + i; i < w - 4; i++, k++) {
+    if (mask[k] < 160) continue;
+    const y = a[k], d = Math.min((a[k-2]+a[k+2])*.5, (a[k-2*w]+a[k+2*w])*.5, (a[k-2*w-2]+a[k+2*w+2])*.5, (a[k-2*w+2]+a[k+2*w-2])*.5) - y;
+    if (d < .12) continue;
+    const broad = Math.min((a[k-4]+a[k+4])*.5, (a[k-4*w]+a[k+4*w])*.5, (a[k-4*w-4]+a[k+4*w+4])*.5, (a[k-4*w+4]+a[k+4*w-4])*.5) - y;
+    if (broad < .12) continue;
+    const fill = Math.min(.60, .85 * Math.min(d, broad)) * smooth(.12, .30, d) * smooth(160, 195, mask[k]) * packed(i, j);
+    if (fill > .005) changes.push(k, fill);
+  }
+  // Read the old surface throughout: the result cannot depend on traversal order or spread uphill.
+  for (let i = 0; i < changes.length; i += 2) a[changes[i]] += changes[i+1];
+  return changes.length / 2;
+}
 export function lay(c) {
   cond = c; const kD = new Float32Array(EN), RT = new Uint8Array(EN * 16);
   for (let i = 0; i < EN; i++) { const ft = (E0 + i) * 3.28084, d = c.depthAt(ft), ef = d + 1.6 * Math.min(.45, c.freshAt(ft)), w = .15 + .28 * ef; kD[i] = d < 1.8 ? -Math.min(1.25, (1.8 - d) / 1.35) : Math.min(1.5, (d - 1.8) / 2.8); for (let L = 1; L < LV.length; L++) RT[i * 16 + L] = clamp(.5 + (LV[L] - ef) / (2 * w)) * 255; }
   const rl = rows(lo), rh = rows(hi), mk = T.m.image.data; c.mog = 1 - .82 * smooth(.08, .5, c.freshAt(8120)); TG.uMogK.value = c.mog;
   for (let j = 0, k = 0; j < NZ; j++) { const [a0, a1, f] = rl(j), [b0, b1] = rh(j); for (let i = 0; i < NX; i++, k++) { const z = h0[k], e = clamp((z - E0) | 0, 0, EN - 1), q = kD[e]; h[k] = z + (q < 0 ? -q * (a0[i] * (1 - f) + a1[i] * f) : q * (b0[i] * (1 - f) + b1[i] * f)); mk[k * 4 + 2] = rock[k] = RT[e * 16 + needL[k]]; } }
+  weather(c);
+  fillHollows(h, groom, NX, NZ, (i, j) => smooth(.3, .7, cellAt(state, 4, 3, X0 + (i + .5) * CELL, Z0 + (j + .5) * CELL)));
+  // The cats' repairs must never raise snow into a chair's required clearance.
   c.berm = .09 + .42 * Math.min(.75, c.freshAt(8000)) + .05 * c.skied; for (let i = 0; i < clearK.length; i++) { const k = clearK[i], e = reach(groom[k]), y = clearY[i] - (e < .8 && e > -7.8 ? c.berm : 0); if (h[k] > y) h[k] = y; } // the ridge beside a strip needs its room under a chair too
-  TG.uBerm.value = c.berm; weather(c); Lips.grow(c); for (let q = 0, P = Lips.pixels; q < Lips.LW * Lips.LH; q++) if (P[q * 2 + 1] > 6) { const i = q % Lips.LW * 2, j = (q / Lips.LW | 0) * 2; for (const k of [j * NX + i, j * NX + i + 1, (j + 1) * NX + i, (j + 1) * NX + i + 1]) if (rock[k]) mk[k * 4 + 2] = rock[k] *= 1 - smooth(.08, .4, Lips.lipHeight(X0 + (k % NX + .5) * CELL, Z0 + ((k / NX | 0) + .5) * CELL)); } /* a lip buries the rock it hangs from */ T.lip.needsUpdate = true; TG.uOver.value = Lips.over; for (let k = 0; k < NX * NZ; k++) if (bump0[k]) mk[k * 4 + 1] = bump[k] = groom[k] > 120 && state[((k / NX / 4 | 0) * SW + (k % NX / 4 | 0)) * 4 + 3] > 127 ? 0 : bump0[k]; /* no moguls where the cat has been */ T.h.needsUpdate = T.m.needsUpdate = true; const n2 = normals(h, NX, NZ, CELL); T.n.image.data = n2.image.data; T.n.needsUpdate = true;
+  TG.uBerm.value = c.berm; Lips.grow(c); for (let q = 0, P = Lips.pixels; q < Lips.LW * Lips.LH; q++) if (P[q * 2 + 1] > 6) { const i = q % Lips.LW * 2, j = (q / Lips.LW | 0) * 2; for (const k of [j * NX + i, j * NX + i + 1, (j + 1) * NX + i, (j + 1) * NX + i + 1]) if (rock[k]) mk[k * 4 + 2] = rock[k] *= 1 - smooth(.08, .4, Lips.lipHeight(X0 + (k % NX + .5) * CELL, Z0 + ((k / NX | 0) + .5) * CELL)); } /* a lip buries the rock it hangs from */ T.lip.needsUpdate = true; TG.uOver.value = Lips.over; for (let k = 0; k < NX * NZ; k++) if (bump0[k]) mk[k * 4 + 1] = bump[k] = groom[k] > 120 && state[((k / NX / 4 | 0) * SW + (k % NX / 4 | 0)) * 4 + 3] > 127 ? 0 : bump0[k]; /* no moguls where the cat has been */ T.h.needsUpdate = T.m.needsUpdate = true; const n2 = normals(h, NX, NZ, CELL); T.n.image.data = n2.image.data; T.n.needsUpdate = true;
   const deep = smooth(.55, 1.9, c.depthAt(6900)); for (const s of scenes) { s.g.globalAlpha = 1; s.g.drawImage(s.deep, 0, 0); s.g.globalAlpha = 1 - deep; if (deep < 1) s.g.drawImage(s.thin, 0, 0, s.c.width, s.c.height); s.t.needsUpdate = true; }
   const u = TG.uSnow.value; u.x = c.onGroomed; u.y = c.dust; u.z = c.skied; const a = c.windFrom * Math.PI / 180; TG.uWindD.value.set(-Math.sin(a), Math.cos(a)); // the way the wind blows
 }
@@ -103,6 +123,9 @@ function weather(c) {
   T.state.needsUpdate = T.air.needsUpdate = true;
 }
 const cellAt = (a, n, o, x, z) => { const u = clamp((x - X0) / SC - .5, 0, SW - 1.001), v = clamp((z - Z0) / SC - .5, 0, SH - 1.001), i = u | 0, j = v | 0, f = u - i, g = v - j, k = (j * SW + i) * n + o, d = SW * n; return ((a[k] * (1 - f) + a[k + n] * f) * (1 - g) + (a[k + d] * (1 - f) + a[k + d + n] * f) * g) / 255; };
+// Groomers fill wells inside the packed lane; feather at its edge. Same expression in GLH.
+export const wellKeep = (rim, night) => 1 - smooth(.25, .85, within(rim) * smooth(.3, .7, night));
+export const wellKeepAt = (x, z) => cond && inside(x, z, 6) ? wellKeep(strip(x, z), cellAt(state, 4, 3, x, z)) : 1;
 /** What is under your skis here: loose snow in metres, and 0..1 for groomed, ice and slush. The ground shader mixes them the same way. */
 export function snowAt(x, z, o) { if (!cond || !inside(x, z, 6)) { o.loose = 0; o.cat = o.ice = o.wet = 0; return o; } const g = within(strip(x, z)); o.cat = g && g * smooth(.3, .7, cellAt(state, 4, 3, x, z)); o.loose = lerp(cellAt(state, 4, 0, x, z) * 1.2, cond.onGroomed, smooth(.25, .6, o.cat)); o.wet = cellAt(state, 4, 2, x, z); const ic = cellAt(state, 4, 1, x, z), i0 = noiseAt(x * 90 / 37 + 11.7, z * 90 / 37 + 11.7) * .7 + noiseAt(x * 90 / 11, z * 90 / 11) * .3; o.ice = clamp(ic * 1.6) * smooth(.74 - .24 * ic, .82 - .24 * ic, i0); o.scour = cellAt(air, 2, 1, x, z); return o; }
 const half2 = (g, x, z) => { const u = clamp((x - X0) / 3 - .5, 0, g.w - 1.001), v = clamp((z - Z0) / 3 - .5, 0, g.h - 1.001), i = u | 0, j = v | 0, f = u - i, q = v - j, k = j * g.w + i; return (g.a[k] * (1 - f) + g.a[k + 1] * f) * (1 - q) + (g.a[k + g.w] * (1 - f) + g.a[k + g.w + 1] * f) * q; };
@@ -193,6 +216,7 @@ vec2 muv(vec2 p){return(p-vec2(-1728.,-2048.))/vec2(3456.,4608.);}
 uniform vec4 uPk[32],uPkB[2];bool inPark(vec2 p){return distance(p,uPkB[0].xy)<uPkB[0].z||distance(p,uPkB[1].xy)<uPkB[1].z;}
 float park(vec2 p,out float mk){float y=0.;mk=0.;for(int i=0;i<16;i++){vec4 o=uPk[i*2],q=uPk[i*2+1];if(q.y<=0.)continue;vec2 d=p-o.xy;float s=dot(d,o.zw);if(s<=0.||s>=q.x+q.z+q.w)continue;float t=abs(dot(d,vec2(-o.w,o.z))),w=2.75+q.y*.6,m=.7+q.y*.9;if(t>w+m)continue;float h=s<q.x?q.y*(s/q.x)*(s/q.x):s<q.x+q.z?q.y*(.95-.05*(s-q.x)/max(q.z,.01)):q.y*.9*(1.-smoothstep(0.,1.,(s-q.x-q.z)/q.w));h*=1.-smoothstep(w,w+m,t);if(h>y){y=h;if(q.y>.6&&t<w)mk=max(smoothstep(.16,.08,abs(s-q.x+.22)),smoothstep(.13,.06,abs(t-w+.25))*step(q.x*.35,s)*step(s,q.x));}}return y;}
 uniform float uBerm;uniform sampler2D uState;float berm(float e){return uBerm*smoothstep(.05,-.4,e)*smoothstep(-7.,-.6,e);}
+ float wellKeep(float e,float night){return 1.-smoothstep(.25,.85,smoothstep(-.3,.3,e)*smoothstep(.3,.7,night));}
 `+Lips.GLLIP+`
 float rockF(vec2 p,float m){if(m<.05)return 0.;return smoothstep(.42,.58,m+(texture2D(uMog,p/90.).a-.5)*.5+(texture2D(uMog,p*(5.3/90.)).a-.5)*.35);}
 `;
@@ -211,7 +235,7 @@ void main(){float s=patchAt.z;vec2 wp=patchAt.xy+position.xz*s;float d=length(ve
 
  // a lip: the last points before its edge are drawn onto the edge, the next ones go back in under it, the ones after that stand at its foot
  vF=0.;if(d<450.&&edge(wp)<=0.){vec2 lp=textureLod(uLip,muv(wp),0.).rg;if(lp.y>.004){float A=lp.y*8.*(1.-smoothstep(300.,450.,d)),q=lp.x*34.-15.,c=s/${Q}.*(1.+k);float q1=q;vec3 lg=q>-.5*c&&q<2.7*c?lipG(muv(wp)):vec3(0.);if(lg.z>.72){bool fine=c<.7; /* in a tight bend the edge has no clear direction, and folding it would tear the surface */ q1=q<=.72*c?0.:fine&&q<=1.7*c?-uOver*A-.02:.12;vF=q<=.72*c?0.:fine&&q<=1.7*c?.45:1.;if(!fine&&q>1.72*c)q1=q;wp+=lg.xy*(q1-q);y=H(wp)+(vF<.1?.9*A:vF<.9?mix(.9*A,.26*A,.5):lipY(max(q1,.35+.05*A),A));}else{y+=lipY(q,A);vF=q>0.?1.:0.;}}}
- if(d<75.){vec2 tq=abs(wp-uTrO.xy);float tf=1.-smoothstep(40.,50.,max(tq.x,tq.y));if(tf>0.)y-=textureLod(uTr,wp/uTrO.z,0.).b*1.15*tf;}
+ if(d<75.){vec2 tq=abs(wp-uTrO.xy);float tf=1.-smoothstep(40.,50.,max(tq.x,tq.y));if(tf>0.){float dep=textureLod(uTr,wp/uTrO.z,0.).b;if(dep>.004&&edge(wp)<=0.)dep*=wellKeep((textureLod(uM,muv(wp),0.).r-.5)*16.,textureLod(uState,muv(wp),0.).a);y-=dep*1.15*tf;}}
  vP=vec3(wp.x,y,wp.y);vD=d;vec4 worldPosition=vec4(vP,1.);vec3 transformedNormal=vec3(0.,1.,0.);
  #if defined(USE_SHADOWMAP)&&NUM_DIR_LIGHT_SHADOWS>0
  {vec3 sn=vec3(0.,1.,0.);
@@ -275,7 +299,7 @@ void main(){
   alb=mix(alb,vec3(.10,.30,.78),dye*.72);
   // fresh ski tracks around the skier, and the wells round trees and rocks
   vec2 tq=abs(p-uTrO.xy);float tf=1.-smoothstep(40.,50.,max(tq.x,tq.y));if(tf>0.){vec2 tu=p/uTrO.z;float o=uTrO.w;vec4 t=texture2D(uTr,tu);float hx=texture2D(uTr,tu+vec2(o,0.)).r-texture2D(uTr,tu-vec2(o,0.)).r-(texture2D(uTr,tu+vec2(o,0.)).g-texture2D(uTr,tu-vec2(o,0.)).g)*.8,hz=texture2D(uTr,tu+vec2(0.,o)).r-texture2D(uTr,tu-vec2(0.,o)).r-(texture2D(uTr,tu+vec2(0.,o)).g-texture2D(uTr,tu-vec2(0.,o)).g)*.8;
-    if(t.b>.004){float w=o*8.;N.xz+=vec2(texture2D(uTr,tu+vec2(w,0.)).b-texture2D(uTr,tu-vec2(w,0.)).b,texture2D(uTr,tu+vec2(0.,w)).b-texture2D(uTr,tu-vec2(0.,w)).b)*2.9*tf;ao*=1.-t.b*tf*.55;}N=normalize(mix(N,Nb,clamp(t.r*tf*1.1,0.,.9)));N.xz+=vec2(hx,hz)*(.75+soft*1.15)*tf;ao*=1.-t.r*tf*(.16+.20*soft);alb*=1.-t.r*tf*.035;}
+    float wf=wellKeep(rim,st.a);if(t.b>.004&&wf>0.){float w=o*8.;N.xz+=vec2(texture2D(uTr,tu+vec2(w,0.)).b-texture2D(uTr,tu-vec2(w,0.)).b,texture2D(uTr,tu+vec2(0.,w)).b-texture2D(uTr,tu-vec2(0.,w)).b)*2.9*tf*wf;ao*=1.-t.b*tf*wf*.55;}N=normalize(mix(N,Nb,clamp(t.r*tf*1.1,0.,.9)));N.xz+=vec2(hx,hz)*(.75+soft*1.15)*tf;ao*=1.-t.r*tf*(.16+.20*soft);alb*=1.-t.r*tf*.035;}
   float ic=st.g;if(ic>.01){float i0=texture2D(uMog,p/37.+.13).a*.7+texture2D(uMog,p/11.).a*.3,ice=min(ic*1.6,1.)*smoothstep(.74-.24*ic,.82-.24*ic,i0)*(1.-rk);alb=mix(alb,vec3(.56,.70,.81),ice*.62);N=normalize(mix(N,Nb,ice*.72));gloss=ice*.9;}
   alb=mix(alb,alb*vec3(.90,.925,.96),slush*.8);gloss=max(gloss,slush*.14);
   // pavement and the grey snow beside it, white again while it is snowing
