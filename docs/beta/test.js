@@ -151,7 +151,7 @@ export function startTest(secs = 3) {
 /** Go through every screen at this window size: is each button in sight, with nothing on top of it? */
 export function screenTest() {
   const g = window.game, $ = id => document.getElementById(id), bad = [], mid = e => { const q = e.getBoundingClientRect(); return [q, document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2)]; }, chair = n => g.lifts.find(l => l.name === n), see = (st, ids) => { for (const id of ids) { const e = $(id); if (e.hidden || !e.getBoundingClientRect().height) { bad.push(`${st}: ${id} not drawn`); continue; } e.scrollIntoView({ block: 'nearest' }); const [q, hit] = mid(e); if (q.bottom > innerHeight + 1 || q.top < -1 || q.right > innerWidth + 1 || q.left < -1) bad.push(`${st}: ${id} off screen`); else if (hit && !e.contains(hit) && !hit.contains(e)) bad.push(`${st}: ${id} covered`); } };
-  g.testing = true; g.show('home'); g.goHome(chair('Summit Six')); $('home').scrollTop = 0; { const [q] = mid($('go')); if (q.bottom > innerHeight) bad.push('home: go needs scrolling'); } see('home', ['go', 'friendsbtn', 'dogbtn', 'skibtn', 'homemap', 'howbtn', 'sound', 'aboutbtn', 'conditionsbtn', 'alllifts']);
+  g.testing = true; g.show('home'); g.goHome(chair('Summit Six')); $('home').scrollTop = 0; { const [q] = mid($('go')); if (q.bottom > innerHeight) bad.push('home: go needs scrolling'); } see('home', ['go', 'friendsbtn', 'homemap', 'morebtn', 'howbtn', 'sound', 'conditionsbtn']);
   $('conditionsbtn').click();
   see('conditions', ['hour', 'sky', 'repon', ...(g.useReport ? ['feed'] : [])]);
   $('conditions').close();
@@ -161,19 +161,19 @@ export function screenTest() {
   if ($('liftname').textContent === original) bad.push('home: right arrow did not change lift');
   cycle('ArrowLeft');
   if ($('liftname').textContent !== original) bad.push('home: left arrow did not restore lift');
-  $('alllifts').click();
-  see('lift picker', ['liftgo']);
   for (const b of $('lifts').children) {
     b.scrollIntoView({ block: 'nearest' });
     const [, hit] = mid(b);
-    if (!b.contains(hit)) bad.push('lift picker: ' + b.dataset.n + ' covered');
+    if (!b.contains(hit)) bad.push('lift strip: ' + b.dataset.n + ' covered');
     if (!b.dataset.shut && !b.querySelector('.wait').textContent) bad.push('missing wait: ' + b.dataset.n);
   }
-  $('liftpicker').close();
+  $('morebtn').click();
+  see('more', ['dogbtn', 'skibtn', 'aboutbtn']);
   $('aboutbtn').click();
+  if ($('more').open) bad.push('more stayed open behind about');
   if (!$('about').open) bad.push('about did not open');
   $('about').close();
-  $('friendsbtn').click(); see('friends', ['groupclose', ...(g.Friends.on ? ['invite', 'groupgo', 'groupleave'] : ['myname', 'groupnew', 'joincode', 'groupjoin'])]); $('groupclose').click(); $('dogbtn').click(); { const L = [...$('dogpick').querySelectorAll('button')]; L.forEach((b, i) => { b.id = 'dog' + i; }); see('dogs', ['dogclose', 'nodog', ...L.map(b => b.id)]); if (L.length !== g.Dogs.KINDS.filter(Boolean).length) bad.push('dogs: some are missing'); const q = document.querySelector('#dogs .in').getBoundingClientRect(); if (innerWidth > 860 && innerHeight > 700 && (q.top < 8 || q.bottom > innerHeight - 8)) bad.push('dogs: the card touches the edges'); } $('dogclose').click();
+  $('friendsbtn').click(); see('friends', ['groupclose', ...(g.Friends.on ? ['invite', 'groupgo', 'groupleave'] : ['myname', 'groupnew', 'joincode', 'groupjoin'])]); $('groupclose').click(); $('morebtn').click(); $('dogbtn').click(); { const L = [...$('dogpick').querySelectorAll('button')]; L.forEach((b, i) => { b.id = 'dog' + i; }); see('dogs', ['dogclose', 'nodog', ...L.map(b => b.id)]); if (L.length !== g.Dogs.KINDS.filter(Boolean).length) bad.push('dogs: some are missing'); const q = document.querySelector('#dogs .in').getBoundingClientRect(); if (innerWidth > 860 && innerHeight > 700 && (q.top < 8 || q.bottom > innerHeight - 8)) bad.push('dogs: the card touches the edges'); } $('dogclose').click();
   if (g.useReport) { $('conditionsbtn').click(); $('feed').click(); see('report', ['repclose', 'reptext', 'repgo', 'r_new24', 'r_surface']); $('repclose').click(); } g.openBoard(chair('Summit Six')); see('board', ['free', 'boardmap', 'boardback']); $('free').click(); see('ski', ['pausebtn', 'sound', 'mini']); $('pausebtn').click(); see('pause', ['resume', 'restart', 'pausemap', 'friendspause', 'howpause', 'tohome']);
   $('gearMenu').querySelector('summary').click();
   see('gear', ['dogpause', 'skipause', 'jacket']);
@@ -197,7 +197,7 @@ export function costTest(limit = { calls: 360, tris: 2.8, passes: 18, ms: 8 }) {
 /** The how-to-ski card: it opens once by itself on every way out to the snow, fits this window, shows the keys you press, and hands you back where you were. */
 export function lessonTest() {
   const g = window.game, $ = id => document.getElementById(id), bad = [], was = g.taught, key = (c, d = 1) => document.activeElement.dispatchEvent(new KeyboardEvent(d ? 'keydown' : 'keyup', { code: c, key: c, bubbles: true, cancelable: true })), open = () => !$('howto').hidden, want = (ok, what) => { if (!ok) bad.push(what); }, home = () => { g.show('home'); g.goHome(g.lifts.find(l => l.name === 'Summit Six')); document.activeElement.blur(); }; g.testing = true;
-  for (const [name, out, next] of [['Go skiing', () => $('go').click(), 'board'], ['Enter', () => key('Enter'), 'board'], ['a double click on a lift', () => { $('alllifts').click(); $('lifts').children[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); }, 'board'], ['lift picker', () => { $('alllifts').click(); $('liftgo').click(); }, 'board'], ['Ski it on the map', () => { $('homemap').click(); g.choose(g.Rn.run('Sunspot')); $('skithis').click(); }, 'ski']]) { home(); g.taught = false; out(); want(open() && g.state !== next, name + ': no card the first time'); $('howgo').click(); want(!open() && g.state === next, `${name}: the card led to ${g.state}`); home(); out(); want(!open() && g.state === next, name + ': asked again'); }
+  for (const [name, out, next] of [['Go skiing', () => $('go').click(), 'board'], ['Enter', () => key('Enter'), 'board'], ['a double click on a lift', () => $('lifts').children[1].dispatchEvent(new MouseEvent('dblclick', { bubbles: true })), 'board'], ['Ski it on the map', () => { $('homemap').click(); g.choose(g.Rn.run('Sunspot')); $('skithis').click(); }, 'ski']]) { home(); g.taught = false; out(); want(open() && g.state !== next, name + ': no card the first time'); $('howgo').click(); want(!open() && g.state === next, `${name}: the card led to ${g.state}`); home(); out(); want(!open() && g.state === next, name + ': asked again'); }
   home(); g.taught = false; $('go').click(); key('Escape'); want(!open() && g.state === 'home', 'Esc did not close it'); for (const id of ['home', 'pause', 'map', 'sound']) want(!$(id).inert, id + ' left switched off');
   for (const [st, b] of [['home', 'howbtn'], ['pause', 'howpause']]) { if (st === 'home') home(); else g.show(st); $(b).click(); want(open(), b + ' did not open it'); for (const e of [...$('howto').querySelectorAll('li'), $('howgo')]) { e.scrollIntoView({ block: 'nearest' }); const q = e.getBoundingClientRect(); if (q.height < 20 || q.top < -1 || q.bottom > innerHeight + 1 || q.left < -1 || q.right > innerWidth + 1) bad.push(`${st}: ${e.id || e.querySelector('h3').textContent} does not fit`); } for (const i of $('howto').querySelectorAll('img')) want(i.complete && i.naturalWidth, 'missing picture ' + i.src); for (const k of $('howto').querySelectorAll('kbd[data-k]')) for (const c of k.dataset.k.split(' ')) { key(c); want(k.classList.contains('on'), c + ' does not light up'); key(c, 0); want(!k.classList.contains('on'), c + ' stays lit'); } key('Enter'); want(!open() && g.state === st, `${st}: Enter led to ${g.state}`); }
   home(); g.taught = was; if (!was) localStorage.removeItem('alpine2.howto'); return { size: innerWidth + 'x' + innerHeight, bad };
