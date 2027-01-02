@@ -288,3 +288,19 @@ export function skiTest() {
     const { powder: p, groomed: c } = out; if (!(p.wide.sink < p.usual.sink * .85)) out.bad.push('they do not float'); if (!(p.wide.end > p.usual.end)) out.bad.push('they are not faster in powder'); if (!(c.wide.turned < c.usual.turned)) out.bad.push('they turn as sharply on hard snow'); return out;
   } finally { b.wide = was.w; Object.assign(g, { report: was.r, useReport: was.u, day: was.d }); g.layFrom(); }
 }
+
+/** Scott's beta road: the hairpin stays groomed and makes a gentler, continuous descent. */
+export function scottHairpinTest() {
+  const { G } = window.game, P = G.data.strips?.roads.find(P => P.some(([x, z]) => Math.hypot(x - 930.3, z + 488.7) < 1));
+  if (!P) return { skipped: 'No beta Scott hairpin' };
+  const b = P.findIndex(([x, z]) => Math.hypot(x - 930.3, z + 488.7) < 1);
+  let maxGrade = 0, maxCross = 0, minGroom = 1;
+  for (let i = b - 2; i <= b + 4; i++) {
+    const [x, z] = P[i], [ax, az] = P[i - 1], [bx, bz] = P[i + 1];
+    maxGrade = Math.max(maxGrade, Math.abs(G.heightBase(x, z) - G.heightBase(ax, az)) / Math.hypot(x - ax, z - az));
+    const l = Math.hypot(bx - ax, bz - az), dx = 4 * (bz - az) / l, dz = 4 * (ax - bx) / l;
+    maxCross = Math.max(maxCross, Math.abs(G.heightBase(x + dx, z + dz) - G.heightBase(x - dx, z - dz)) / 8);
+    minGroom = Math.min(minGroom, G.groomAt(x, z));
+  }
+  return { maxGrade: +maxGrade.toFixed(3), maxCross: +maxCross.toFixed(3), minGroom: +minGroom.toFixed(3), pass: maxGrade < .17 && maxCross < .29 && minGroom > .9 };
+}
