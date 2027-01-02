@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 106 106" fill="#29604b">
+  <title>Alpine Meadows</title>
+  <circle cx="50" cy="50" r="53" fill="white"/>
+  <!-- The snow between the four slopes forms the A and M. -->
+  <path d="M43.5.42 A50 50 0 0 0 10.1 80.13 L24.6 43.5 H34 L42.5 63.5 51.2 43.5 H61.8 Q73 65 91.84 77.38 A50 50 0 0 0 95.2 71.38 Q67.5 54.8 51.6 5.6 L42 29 H55.2 L59.4 39 H27Z"/>
+  <path d="M61.6 1.36 A50 50 0 0 1 98.6 61.75 Q74.6 43.2 61.6 1.36Z"/>
+  <path d="M17.9 88.34 A50 50 0 0 0 84.8 85.9 Q68 74.8 56.6 55.5 L42.2 91.3 29.4 58.6Z"/>
+</svg>
