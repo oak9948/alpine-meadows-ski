@@ -13,16 +13,16 @@ export const KINDS = [
   null,
   null,
   { id: 'rooster', name: 'Rooster', short: 'Rooster', note: 'White collar, white tail tip, both ears up.', top: 11.3, tail: [1.22, .54, .68, .60], ears: 'up' },
-  { id: 'tofu', name: 'Tofu', short: 'Tofu', note: 'A gray cat with tiny skis and a blue tag.', cat: true } ];
+  { id: 'tofu', name: 'Tofu', short: 'Tofu', note: 'Runs beside you; rides in your backpack when you go fast.', cat: true, small: true, top: 6.5, ears: 'up' } ];
 /** A dog's number from anywhere: its place in the list from 1, or 0 for none and for one that is no longer there. */
 export const dogNumber = v => Number.isInteger(v) && v > 0 && KINDS[v - 1] ? v : 0;
-let X = null, code = null, catCode = null, kind = 0; const pack = new Map(), onChairs = [], failed = new Map();
+let X = null, code = null, kind = 0; const pack = new Map(), onChairs = [], failed = new Map();
 /** Fetch what is needed for this dog, once; a dropped connection is tried again after a while. */
 function fetchDog(w, k) {
   const at = performance.now(), K = KINDS[k - 1];
   if (w.asked === k || at < (failed.get(k) || 0)) return; w.asked = k;
-  const ready = K.cat ? (catCode ??= import('./tofu.js')).then(M => () => new M.Tofu(X)) : (code ??= import('./dog.js')).then(M => M.shape(K.id).then(D => () => new M.Dog(X, D, K)));
-  ready.then(make => { if (w.asked !== k || w.gone) return; w.dog = make(); w.kind = k; }).catch(e => { console.warn('The companion did not arrive', e); if (K.cat) catCode = null; else code = null; failed.set(k, at + 8000); w.asked = 0; });
+  const ready = (code ??= import('./dog.js')).then(M => M.shape(K.id).then(D => () => new M.Dog(X, D, K)));
+  ready.then(make => { if (w.asked !== k || w.gone) return; w.dog = make(); w.kind = k; }).catch(e => { console.warn('The companion did not arrive', e); code = null; failed.set(k, at + 8000); w.asked = 0; });
 }
 /** Everybody on one chair, then their dogs: each dog takes the free seat nearest to its person, or its person's lap when the chair is full. Worked out the same way in every copy of the game. */
 function seatDogs(L) {

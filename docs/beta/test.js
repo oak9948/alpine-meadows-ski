@@ -362,38 +362,5 @@ export function divotTest() {
   test.pass = test.plane===0 && test.pit===1 && test.ungroomed===0 && test.openTrough===0 && test.outsideMask===0 && test.fill>.59 && test.fill<=.601 && test.packedWell===0 && test.offPisteWell===1 && test.ungroomedWell===1 && test.edgeWell>0 && test.edgeWell<1;
   return test;
 }
-/** Tofu: choose her, ski a few real runs, stop, ride a lift and remove her. Run when not in a friend group. */
-export async function tofuTest() {
-  const g=window.game, D=g.Dogs, b=g.body, G=g.G, bad=[], was={kind:D.kind,testing:g.testing,hold:g.hold,taught:g.taught}, draw=g.post.render;
-  const tick=()=>g.frame(1/60), get=()=>D.pack.get('me')?.dog, pause=ms=>new Promise(r=>setTimeout(r,ms));
-  const gap=d=>Math.hypot(d.p.x-b.p.x,d.p.z-b.p.z);
-  let maxGap=0, maxGround=0, frames=0;
-  if(g.Friends.list.length) throw Error('Leave your friend group before running tofuTest');
-  g.testing=true;g.hold=true;g.taught=true;g.post.render=()=>{};
-  try {
-    D.pick(0);g.show('home');tick();D.pick(10);
-    for(const name of ['Sunspot','Loop Road','North Peril']){
-      const r=g.Rn.run(name), m={s:Math.min(40,r.length*.25)};
-      g.startAt(G.pointOn(r,m.s),null,'');tick();
-      for(let j=0;j<200&&!get();j++){await pause(20);tick();}
-      const d=get();if(!d){bad.push('Tofu did not load');break;}
-      let close=0,n=0;
-      for(let j=0;j<600&&g.state==='ski';j++){
-        const i=steer(r,m,14);g.keys.clear();if(i.steer>.22)g.keys.add('ArrowRight');if(i.steer<-.22)g.keys.add('ArrowLeft');if(i.brake)g.keys.add('ArrowDown');if(i.push)g.keys.add('ArrowUp');tick();
-        if(!d.p.toArray().every(Number.isFinite)){bad.push(name+': invalid position');break;}
-        if(!d.group.visible)continue;
-        const q=gap(d);maxGap=Math.max(maxGap,q);close+=q<12;frames++;n++;
-        if(q<.5&&b.speed>2)bad.push(name+': under skis');
-        if(g.hits(d.p.x,d.p.z,d.p.y+.16,d.pad))bad.push(name+': inside obstacle');
-        maxGround=Math.max(maxGround,Math.abs(d.p.y-G.height(d.p.x,d.p.z)));
-      }
-      if(n&&close/n<.8)bad.push(name+': falls too far behind');
-      g.keys.clear();g.keys.add('ArrowDown');for(let j=0;j<360&&g.state==='ski';j++)tick();
-    }
-    const L=g.lifts.find(l=>l.name==='Roundhouse');g.keys.clear();g.boardLift(L);tick();tick();
-    const d=get();if(!d||d.mode!=='chair'||d.skis.visible||!D.riders().length)bad.push('Tofu did not ride the chair');
-    else {const a=d.p.clone();for(let j=0;j<120;j++)tick();if(a.distanceTo(d.p)<.1)bad.push('Tofu did not move with chair');}
-    D.pick(0);tick();if(D.pack.size||d&&g.scene.children.includes(d.group))bad.push('Tofu remains after disabling');
-    return {frames,maxGap:+maxGap.toFixed(2),maxGround:+maxGround.toFixed(3),bad:[...new Set(bad)]};
-  } finally {D.pick(was.kind);g.keys.clear();g.post.render=draw; Object.assign(g,{testing:was.testing,hold:was.hold,taught:was.taught});g.show('home');g.goHome(g.lifts.find(l=>l.name==='Treeline Cirque'));}
-}
+/** Tofu uses the same gait/terrain/pack tests as the dogs, including getting in and out of the pack. */
+export async function tofuTest() { return dogTest({kinds:[10],secs:14}); }

@@ -20,18 +20,37 @@ export function clipped(fig) {
 }
 const M = new THREE.Matrix4(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), s1 = V(), at = V(), YA = V(0, 1, 0);
 export class Pack {
-  constructor(X, dog) { this.X = X; this.dog = dog; geo ??= build(); this.mesh = new THREE.Mesh(geo, std({ roughness: .78, vertexColors: true })); this.mesh.matrixAutoUpdate = false; this.mesh.castShadow = this.mesh.receiveShadow = true; X.scene.add(this.mesh); this.clip = clipped(dog.fig); this.in = false; this.up = 0; this.slow = 0; this.yaw = 2.5; this.at = { loose: 0, cat: 0, ice: 0, wet: 0, scour: 0 }; }
+  constructor(X, dog) { this.X = X; this.dog = dog; geo ??= build(); this.mesh = new THREE.Mesh(geo, std({ roughness: .78, vertexColors: true })); this.mesh.matrixAutoUpdate = false; this.mesh.castShadow = this.mesh.receiveShadow = true; X.scene.add(this.mesh); this.clip = clipped(dog.fig); this.in = false; this.up = 0; this.slow = 0; this.yaw = 2.5; this.fast = 0; this.jump = null; this.at = { loose: 0, cat: 0, ice: 0, wet: 0, scour: 0 }; }
   /** Worn all the time; true while the dog is in it. */
   update(dt, o) {
     const d = this.dog, X = this.X, A = X.G.snowAt(o.p.x, o.p.z, this.at), top = pace(d.K, Math.min(A.loose * .85 * (1 - A.wet * .35), d.D.H * 1.2), d.D.H); /* how fast it could run in this snow */ if (!o.back) return false; o.back(M); this.mesh.matrix.copy(M); this.mesh.matrixWorldNeedsUpdate = true; const far = X.cam().position.distanceTo(o.p); this.mesh.visible = far < 260 && !o.lead && !o.ride; /* off your back while you sit on a chair */ const lon = (d.p.x - o.p.x) * Math.sin(o.h) - (d.p.z - o.p.z) * Math.cos(o.h);
-    if (!this.in) { if (o.ride || o.down || o.speed < top * 1.02 || lon > -2.5 || d.lost || d.seen(d.p.x, d.y, d.p.z)) return false; this.in = true; this.up = this.slow = 0; } // it has dropped out of sight: now it looks out of the bag
-    this.slow = o.speed < top * .62 ? this.slow + dt : 0; if (o.ride || d.owner.distanceTo(o.p) > 7 + o.speed * dt * 4) { this.leave(); d.lost = true; return false; } d.owner.copy(o.p); const out = o.down || this.slow > 1.1; this.up = clamp(this.up + (out ? -dt / .22 : dt / .6)); if (out && this.up <= 0) { this.hop(o); return false; }
+    if (!this.in) {
+      if (d.K.cat) {
+        // A cat gets a visible hop into the pack instead of the corgi's out-of-sight transition.
+        this.fast = !o.ride && !o.down && !d.lost && o.speed > top * 1.08 ? this.fast + dt : 0;
+        if (this.fast < .32 || d.air || d.tum) return false;
+        const gap = Math.hypot(d.p.x-o.p.x,d.p.z-o.p.z);
+        if (gap > 5 && d.seen(d.p.x,d.y,d.p.z)) return false;
+        if (gap <= 5) this.jump = { offset: d.fig.group.position.clone().sub(o.p), q: d.fig.group.quaternion.clone(), age: 0 };
+      } else if (o.ride || o.down || o.speed < top * 1.02 || lon > -2.5 || d.lost || d.seen(d.p.x, d.y, d.p.z)) return false;
+      this.in = true; this.up = this.slow = 0;
+    }
+    this.slow = o.speed < top * .62 ? this.slow + dt : 0; if (o.ride || (d.K.cat && d.lost) || d.owner.distanceTo(o.p) > 7 + o.speed * dt * 4) { this.leave(); d.lost = true; return false; } d.owner.copy(o.p); const out = o.down || this.slow > 1.1; this.up = clamp(this.up + (out ? -dt / .22 : dt / .6)); if (out && this.up <= 0) { this.hop(o); return false; }
     // sitting in the bag, turned half backwards: nose over the side, paws on the rim
     d.mode = 'chair'; d.tum = 0; d.sit = 1; d.sp = d.w = d.bs = d.dy = d.th = d.skid = d.deep = d.fast = d.air = 0; d.warm *= Math.exp(-dt * .05); d.t += dt; this.yaw += (2.55 + Math.sin(d.t * .23) * .5 - this.yaw) * damp(1, dt); M.decompose(at, q0, s1); const e = q1.setFromAxisAngle(YA, this.yaw), J = d.D.joints, sit = d.seat; q0.multiply(e); d.h = Math.atan2(Math.sin(o.h - this.yaw), Math.cos(o.h - this.yaw)); d.p.copy(o.p); d.y = o.p.y; d.pose(dt, o, null, 0);
     const c = d.bones.pos.chest || (d.bones.pos.chest = V()); c.copy(J.chest).applyMatrix4(d.fig.m[2]); c.z += (s1.copy(J.armL).applyMatrix4(d.fig.m[12]).z - c.z) * .85; /* the deepest part of its chest in the middle of the bag */ const lift = RIM + .055 * d.D.U / .5 + (smooth(0, 1, this.up) - 1) * .42 - c.y, g = d.fig.group; at.set(-c.x, lift, -c.z).applyQuaternion(e).add(s1.set(0, 0, MID + .012)).applyMatrix4(M); const P = d.P, u = s1.set(0, 1, 0).applyQuaternion(q2.copy(q0).invert()), rim = RIM + .016 - lift, dx = Math.sin(this.yaw) / .158, dz = Math.cos(this.yaw) / .118, r = 1 / Math.hypot(dx, dz); // your back leans: it keeps its head level, and holds on to the rim
-    P.look[1] = clamp(P.look[1] + Math.atan2(u.z, u.y) * .85, -1, .9); P.tilt += clamp(-Math.atan2(u.x, u.y), -.5, .5) * .7; for (const i of [0, 1]) { const f = P.f[i]; f.x = c.x + (i ? 1 : -1) * .052; f.y = rim + d.bones.legs[i].d.y; f.z = c.z - r - .010; f.a = -.35; f.t = .25; } P.reach = true; d.bones.solve(P); P.reach = false; g.position.copy(at); g.quaternion.copy(q0); this.clip.value.set(0, 1, 0, -(RIM - .032 - lift)); d.show(dt, o); return true;
+    P.look[1] = clamp(P.look[1] + Math.atan2(u.z, u.y) * .85, -1, .9); P.tilt += clamp(-Math.atan2(u.x, u.y), -.5, .5) * .7; for (const i of [0, 1]) { const f = P.f[i]; f.x = c.x + (i ? 1 : -1) * .052; f.y = rim + d.bones.legs[i].d.y; f.z = c.z - r - .010; f.a = -.35; f.t = .25; } P.reach = true; d.bones.solve(P); P.reach = false; g.position.copy(at); g.quaternion.copy(q0); this.clip.value.set(0, 1, 0, -(RIM - .032 - lift));
+    if (this.jump) {
+      const j=this.jump; j.age += dt;
+      const t=clamp(j.age/.48), f=smooth(0,1,t);
+      g.position.lerp(s1.copy(o.p).add(j.offset),1-f); g.position.y += Math.sin(Math.PI*t)*.45;
+      g.quaternion.slerp(j.q,1-f);
+      if(t<.86) this.clip.value.set(0,0,0,1);
+      if(t>=1) this.jump=null;
+    }
+    d.show(dt, o); return true;
   }
-  leave() { this.in = false; this.up = 0; this.clip.value.set(0, 0, 0, 1); }
+  leave() { this.in = false; this.up = 0; this.fast = 0; this.jump = null; this.clip.value.set(0, 0, 0, 1); }
   /** Down it jumps, behind you, and runs along. */
   hop(o) { const d = this.dog, s = Math.sin(o.h), c = -Math.cos(o.h); this.leave(); d.p.set(o.p.x - s * .62 - c * .45 * d.side, 0, o.p.z - c * .62 + s * .45 * d.side); d.y = d.p.y = o.p.y + 1.0; d.h = o.h; d.sp = Math.min(d.K.top, o.speed * .85); d.vy = .9; d.air = 1; d.sit = 0; d.settle = 2; d.hist.length = 0; d.still = 0; }
   remove() { this.X.scene.remove(this.mesh); this.mesh.material.dispose(); }
