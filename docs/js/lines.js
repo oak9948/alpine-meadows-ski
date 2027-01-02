@@ -26,6 +26,10 @@ let X = null, habit = 'on';
 // ---------- the lanes ----------
 // Places are measured from the wheel at the bottom: a metres behind it, s metres to the right of the line, where the chairs go up. Times are the lift's own seconds.
 const ROW = 1.85, ON = -3.45; // from one row to the next, a ski and a little more; where you get on
+/** Lakeview has entrances on both sides, not just from the tail. Shorten only the outside
+ * queue ropes by about a ski-length-and-a-half (estimated); keep all internal lane dividers. */
+const ropeEnd = (P, j) => P.L.name === 'Lakeview' && (j === 0 || j === P.K + 1) ? Math.max(P.a0 - .2, P.tail - 3.4) : P.tail;
+
 /** Everything built that stands between knee and head near the foot of a lift, as it is drawn: fences, boards and posts, each as a short line on the snow. So the lanes keep clear of whatever is put up there. */
 function walls(L) {
   const b = L.bottom, W = [], seen = new Set(), x0 = b.x - b.d[0] * 14, z0 = b.z - b.d[1] * 14, A = [V(), V(), V()]; X.game.scene.updateMatrixWorld(); X.game.scene.traverse(o => {
@@ -72,7 +76,7 @@ function paint() {
   const k = dayOf(X.game.now?.date), part = { first: ' at first chair', morning: ' morning', noon: ' at noon', afternoon: ' afternoon', last: ' at last run' }[X.game.hour] || ''; $('waitsay').textContent = any ? `Minutes in line: typical for a ${k.holiday ? 'holiday ' : ''}${k.name}${part}.` : ''; if (X.game.state === 'map') X.map();
 }
 export const Lines = {
-  typical, dayOf, paint, spot, /** The line you stand in, or null. */ get q() { return q; },
+  typical, dayOf, paint, spot, ropeEnd, /** The line you stand in, or null. */ get q() { return q; },
   /** x: what the game lends: itself, the memory, a cut to another place, and the words on the map. */
   init(x) { X = x; const o = $('linesopt'); habit = o.value = X.mem.get('lines', 'on') === 'skip' ? 'skip' : 'on'; o.onchange = () => { habit = o.value; X.mem.set('lines', habit); }; $('lineskip').onclick = () => this.leave(); paint(); },
   /** Another report, day or hour: other waits. */
@@ -86,9 +90,9 @@ export const Lines = {
   plan: L => L.lanes ??= layOut(L),
   /** Poles, ropes and signs of every line, set in the snow again whenever its depth changes. Gives back what is solid. */
   set(root, posts) {
-    const T = new Parts(), ropes = [], mine = [], tag = [], wait = []; for (const L of X.game.lifts) { if (!L.seats) continue; L.lanes = null; const P = L.lanes = this.plan(L); L.shown = null; if (P.deep < 1) continue; const a1 = P.a0 - .2, n = Math.max(1, Math.round((P.tail - a1) / 3.4));
-      for (let j = 0; j <= P.K + 1; j++) { const s = j > P.K ? P.right : P.left + j * P.W, line = []; for (let i = 0; i <= n; i++) { const a = lerp(a1, P.tail, i / n), [x, z] = P.at(a, s), y = heightBase(x, z); T.rod(V(x, y - .5, z), V(x, y + 1.18, z), .021, '#1c2022', { s: 6 }).disc(.033, .05, x, y + 1.19, z, '#1c2022', { s: 6 }); mine.push({ x, z, r: .06, h: 1.2, soft: 1, why: 'Hit a pole in the lift line' }); if (i) { const o = line.at(-1), mx = (o.x + x) / 2, mz = (o.z + z) / 2; line.push(V(mx, Math.max((o.y + y + 1.06) / 2 - .07, heightBase(mx, mz) + .6), mz)); } line.push(V(x, y + 1.06, z)); } ropes.push(line); }
-      { const [x, z] = P.at(P.tail + .03, P.right), y = heightBase(x, z); tag.push([x, y + 1.44, z, P.h]); T.rod(V(x, y + 1.1, z), V(x, y + 1.62, z), .021, '#1c2022', { s: 6 }); } for (const e of [-1, 1]) { const s = P.g + e * (P.n * .29 + .5), [x, z] = P.at(P.aw - .3, s), y = heightBase(x, z); if (P.cell(P.aw - .3, s) & 1) continue; wait.push([x, y + .86, z, P.h]); T.rod(V(x, y - .5, z), V(x, y + 1.5, z), .02, '#4b5355', { s: 6 }); mine.push({ x, z, r: .07, h: 1.5, soft: 1, why: 'Hit a sign' }); } }
+    const T = new Parts(), ropes = [], mine = [], tag = [], wait = []; for (const L of X.game.lifts) { if (!L.seats) continue; L.lanes = null; const P = L.lanes = this.plan(L); L.shown = null; if (P.deep < 1) continue; const a1 = P.a0 - .2, poleColour = /^(Lakeview|Sherwood Express|Scott|Roundhouse)$/.test(L.name) ? '#a82e24' : '#1c2022';
+      for (let j = 0; j <= P.K + 1; j++) { const s = j > P.K ? P.right : P.left + j * P.W, line = [], a2 = ropeEnd(P, j), n = a2 > a1 ? Math.max(1, Math.round((a2 - a1) / 3.4)) : 0; for (let i = 0; i <= n; i++) { const a = n ? lerp(a1, a2, i / n) : a1, [x, z] = P.at(a, s), y = heightBase(x, z); T.rod(V(x, y - .5, z), V(x, y + 1.18, z), .021, poleColour, { s: 6 }).disc(.033, .05, x, y + 1.19, z, poleColour, { s: 6 }); mine.push({ x, z, r: .06, h: 1.2, soft: 1, why: 'Hit a pole in the lift line' }); if (i) { const o = line.at(-1), mx = (o.x + x) / 2, mz = (o.z + z) / 2; line.push(V(mx, Math.max((o.y + y + 1.06) / 2 - .07, heightBase(mx, mz) + .6), mz)); } line.push(V(x, y + 1.06, z)); } if (line.length > 1) ropes.push(line); }
+      { const [x, z] = P.at(ropeEnd(P, P.K + 1) + .03, P.right), y = heightBase(x, z); tag.push([x, y + 1.44, z, P.h]); T.rod(V(x, y + 1.1, z), V(x, y + 1.62, z), .021, poleColour, { s: 6 }); } for (const e of [-1, 1]) { const s = P.g + e * (P.n * .29 + .5), [x, z] = P.at(P.aw - .3, s), y = heightBase(x, z); if (P.cell(P.aw - .3, s) & 1) continue; wait.push([x, y + .86, z, P.h]); T.rod(V(x, y - .5, z), V(x, y + 1.5, z), .02, '#4b5355', { s: 6 }); mine.push({ x, z, r: .07, h: 1.5, soft: 1, why: 'Hit a sign' }); } }
     T.split(root, 200, { small: 1 }); cables(root, ropes, .0075, '#23282a'); const hang = (key, w, h, px, draw, list, off) => { const b = board[key] ??= board(w, h, px, draw), M = new THREE.Matrix4(), m = new THREE.InstancedMesh(b.geometry.clone(), b.material, list.length); list.forEach(([x, y, z, a], i) => m.setMatrixAt(i, M.makeRotationY(-a).setPosition(x - Math.sin(a) * off, y, z + Math.cos(a) * off))); m.frustumCulled = false; m.receiveShadow = true; m.geometry.boundingSphere = new THREE.Sphere(V(), 1e4); /* they stand all over the hill */ root.add(m); }; // each faces the people who come up to it
     hang('singles', .5, .3, 256, (c, w, h) => { c.fillStyle = '#15181a'; c.fillRect(0, 0, w, h); c.strokeStyle = c.fillStyle = '#f4f4ef'; c.lineWidth = 5; c.strokeRect(8, 8, w - 16, h - 16); c.font = `900 50px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SINGLES', w / 2, h * .54); }, tag, .03);
     hang('waithere', .17, 1.1, 96, (c, w, h) => { c.fillStyle = '#f0cf1c'; c.fillRect(0, 0, w, h); c.fillStyle = '#15181a'; c.font = `900 64px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; [...'WAIT HERE'].forEach((t, i) => c.fillText(t, w / 2, h * (i + .8) / 9.6)); }, wait, .03); posts.push(...mine); return mine;
