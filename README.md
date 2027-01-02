@@ -169,6 +169,8 @@ Every draw costs about the same however small the thing is, so put things togeth
 | `hills.js` | What the camera can see. Woods, towers and buildings behind a hill are not drawn |
 | `main.js` | Screens, camera and controls |
 
+If something goes wrong, open the browser console after it happens and run `await window.alpineDiagnostics.copy()`, then paste the copied log here. It keeps the last 40 browser errors locally; nothing is sent anywhere automatically.
+
 Tests run in the browser console:
 
 ```js
