@@ -72,6 +72,18 @@ export class Lots {
     for (const { m } of this.sets) { m.visible = m.count > 0; for (const [a, n] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (a && m.count) { a.clearUpdateRanges(); a.addUpdateRange(0, m.count * n); a.needsUpdate = true; } }
   }
 }
+/** Cull ordinary sign meshes by their world-space bounds. Instanced meshes (patrol poles and rope flags)
+ *  have local prototype geometry at the origin; Lots.focus owns their visibility and distance LOD. */
+export function cullBoardMeshes(root, p) {
+  for (const o of root?.children || []) {
+    if (o.userData.far || o.isInstancedMesh) continue;
+    const s = o.geometry?.boundingSphere, far = o.material?.map ? 420 : 900;
+    if (!s && !o.geometry) continue;
+    if (!s) o.geometry.computeBoundingSphere();
+    const c = o.geometry.boundingSphere, x = c.center.x + o.position.x, z = c.center.z + o.position.z;
+    o.visible = Math.hypot(x - p.x, z - p.z) - c.radius < far;
+  }
+}
 export const coat = { value: 1 }; // how much winter lies on roofs, cars and chairs: the report sets it
 export const rime = { value: new THREE.Vector4(0, 1, 0, 0) }; // where the last storm came from (x, z) and how thickly it plastered what faced it
 const MAT = {};
