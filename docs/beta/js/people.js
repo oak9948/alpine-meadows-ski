@@ -10,6 +10,40 @@ import { crew } from './stations.js';
 import { Lines } from './lines.js';
 const SN = {}, F = new THREE.Frustum(), M = new THREE.Matrix4(), S3 = new THREE.Sphere(), n1 = V(), f1 = V(), r1 = V(), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), Zax = V(0, 0, 1);
 export const frame = (g, p, h, up) => { f1.set(Math.sin(h), 0, -Math.cos(h)); f1.addScaledVector(up, -f1.dot(up)).normalize(); r1.crossVectors(f1, up).normalize(); g.position.copy(p); g.quaternion.setFromRotationMatrix(m4.makeBasis(r1, up, f1.negate())); };
+// Sweep the distance between the skiers over this frame. Only motion closing
+// the gap at first contact counts. Two friends gliding abreast can brush sleeves.
+export function skierContact(me, start, o, from, dt) {
+  if (dt <= 0 || me.down > 0 || me.rail || o.down > 0) return;
+  const x = start.x - from.x, z = start.z - from.z, dx = me.p.x - o.p.x - x, dz = me.p.z - o.p.z - z;
+  const size = o.sk.group.scale.x, radius = .39 * (1 + size);
+  const a = dx * dx + dz * dz, b = x * dx + z * dz, c = x * x + z * z - radius * radius;
+  const disc = b * b - a * c;
+  if (c > 0 && (b >= 0 || disc < 0)) return;
+  const t = c <= 0 ? 0 : c / (Math.sqrt(disc) - b);
+  if (t > 1) return;
+  const gap = lerp(start.y - from.y, me.p.y - o.p.y, t);
+  if (gap > 1.42 * size || gap < -1.42) return;
+  const hitX = x + dx * t, hitZ = z + dz * t, dist = Math.hypot(hitX, hitZ);
+  const nx = dist ? hitX / dist : -Math.cos(o.h), nz = dist ? hitZ / dist : -Math.sin(o.h);
+  const vx = o.v * Math.sin(o.h), vz = -o.v * Math.cos(o.h);
+  const closing = (vx - me.v.x) * nx + (vz - me.v.z) * nz;
+  if (closing <= 0) return;
+  // Share the normal impulse, keeping each skier's motion along the contact.
+  const impulse = closing * .55, sx = vx - impulse * nx, sz = vz - impulse * nz;
+  me.v.x += impulse * nx; me.v.z += impulse * nz; me.speed = me.v.length();
+  o.v = Math.hypot(sx, sz);
+  if (o.v > .1) o.h = Math.atan2(sx, -sz);
+  const overlap = radius - (me.p.x - o.p.x) * nx - (me.p.z - o.p.z) * nz;
+  if (overlap > 0) {
+    o.p.x -= nx * overlap; o.p.z -= nz * overlap;
+    o.p.y = height(o.p.x, o.p.z);
+  }
+  if (closing > 3.5) {
+    me.fall('Ran into another skier', clamp((closing - 4) / 20));
+    o.down = 3;
+  } else if (closing > 1) me.event = 'bump';
+}
+const before = V();
 export class Crowd {
   constructor(scene, n = 72) {
     this.busy = 1; /* how full the hill is: the report and the lifts decide */ this.r = rng(Date.now() & 65535); const r = this.r; this.all = Array.from({ length: n }, (_, i) => { const kid = i % 9 === 4, sk = new Skier(scene, { pal: PALETTES[1 + i % 9], level: 3 }); sk.group.scale.setScalar(kid ? .74 : .95 + r() * .09); return { sk, p: V(), v: 6, h: 0, s: 0, run: null, lane: 0, want: 0, ph: r() * 6, skill: kid ? .55 : .62 + r() * .75, per: 16 + r() * 14, amp: 2.2 + r() * 3.4, up: V(0, 1, 0), lean: 0, tick: i, mode: 'none', wait: 0, down: 0 }; });
@@ -35,10 +69,10 @@ export class Crowd {
     F.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const c = me.p, t = this.t = (this.t || 0) + dt; const o0 = this.all[this.next = (this.next + 1) % this.all.length]; if (this.next % 24 === 0) this.around(c); if (o0.mode !== 'none' && o0.p.distanceTo(c) > (this.next % 5 ? 560 : 1500) && !this.seen(o0.p.x, o0.p.z, cam, 34)) this.move(o0, c, cam);
     for (const [i, o] of this.all.entries()) {
       if (o.mode === 'none') { o.sk.group.visible = false; if (i === this.next && i < this.all.length * this.busy) this.move(o, c, cam); continue; }
-      const dc = o.p.distanceTo(cam.position), dm = o.p.distanceTo(c); o.tick++;
+      const dc = o.p.distanceTo(cam.position), dm = o.p.distanceTo(c); o.tick++; before.copy(o.p);
       if (o.down > 0) { o.down -= dt; o.v *= Math.exp(-dt * 2.5); if (o.down <= 0) o.v = 1; }
       else if (o.mode === 'ski') {
-        const r = o.run; let q = near(r, o.p.x, o.p.z); o.s = Math.max(o.s, q.s); if (o.s > r.length - 9) { const nx = r.next.filter(e => !e[0].lift || true).slice(0, 4), k = nx.length ? nx[Math.min(nx.length - 1, Math.floor(this.r() ** 1.6 * nx.length))] : null; if (k && !(r.lift && this.r() < .8)) { o.run = k[0]; o.s = k[1]; o.want = 0; } else { o.mode = 'line'; o.L = (r.lift && !r.lift.closed ? r.lift : null) || lifts.filter(l => l.seats && !l.closed).sort((a, b) => Math.hypot(a.bottom.x - o.p.x, a.bottom.z - o.p.z) - Math.hypot(b.bottom.x - o.p.x, b.bottom.z - o.p.z))[0]; o.leg = 0; o.turn = this.turn = (this.turn || 0) + 1; o.wait = 1 + this.r() * 5; } continue; }
+        const r = o.run; let q = near(r, o.p.x, o.p.z); o.s = Math.max(o.s, q.s); if (o.s > r.length - 9) { const nx = r.next.slice(0, 4), k = nx.length ? nx[Math.min(nx.length - 1, Math.floor(this.r() ** 1.6 * nx.length))] : null; if (k && !(r.lift && this.r() < .8)) { o.run = k[0]; o.s = k[1]; o.want = 0; } else { o.mode = 'line'; o.L = (r.lift && !r.lift.closed ? r.lift : null) || lifts.filter(l => l.seats && !l.closed).sort((a, b) => Math.hypot(a.bottom.x - o.p.x, a.bottom.z - o.p.z) - Math.hypot(b.bottom.x - o.p.x, b.bottom.z - o.p.z))[0]; o.leg = 0; o.turn = this.turn = (this.turn || 0) + 1; o.wait = 1 + this.r() * 5; } continue; }
         const look = 7 + o.v * .75, pt = pointOn(r, o.s + look), lim = Math.max(.5, r.w - 5); if ((o.tick & 15) === 0) { o.deep = 1 - .45 * clamp(snowAt(o.p.x, o.p.z, SN).loose / .5); /* powder slows them too */ const ck = l => this.clear(pt.x - pt.dz * l, pt.z + pt.dx * l); if (!ck(o.want)) for (const d of [2.5, -2.5, 5, -5, 8, -8, 12, -12]) if (ck(o.want + d)) { o.want += d; break; } for (const p of this.all) { const e = p !== o && p.mode === 'ski' ? Math.hypot(p.p.x - o.p.x, p.p.z - o.p.z) : 99; if (e < 6) { o.want += (p.lane > o.lane ? -1 : 1) * 2.2; break; } } if (dm < 16 && dm > .1) { const side = Math.sign((c.x - o.p.x) * -pt.dz + (c.z - o.p.z) * pt.dx) || 1; o.want -= side * 3; } for (const f of fx.others || []) { const dx = f.p.x - o.p.x, dz = f.p.z - o.p.z; if (f.here && dx * dx + dz * dz < 200) o.want -= (Math.sign(dx * -pt.dz + dz * pt.dx) || 1) * 3; } o.want = clamp(o.want, -lim, lim); }
         o.lane += clamp(o.want - o.lane, -3 * dt, 3 * dt); o.ph += o.v / o.per * 6.283 * dt; const sw = Math.sin(o.ph) * Math.min(o.amp, lim * .7), tx = pt.x - pt.dz * (o.lane + sw), tz = pt.z + pt.dx * (o.lane + sw), want = Math.atan2(tx - o.p.x, -(tz - o.p.z)); let dh = Math.atan2(Math.sin(want - o.h), Math.cos(want - o.h)); const turn = clamp(dh * 2.6, -1.5, 1.5); o.h += turn * dt;
         normal(o.p.x, o.p.z, n1, 1.2); const g = -(n1.x * Math.sin(o.h) - n1.z * Math.cos(o.h)) / n1.y * -1, vt = o.skill * clamp(4 + g * 20, 3, 12.5) * (o.deep ?? 1) * (dm < 9 && dm > 1 ? .8 : 1); o.v += (vt - o.v) * damp(.7, dt); o.lean += (clamp(turn * o.v / 9.81, -.75, .75) - o.lean) * damp(5, dt);
@@ -47,7 +81,7 @@ export class Crowd {
         if (o.leg === 2 && ds < 1.6 && fx.board(L, i)) { o.mode = 'none'; o.sk.group.visible = false; continue; }
       }
       o.p.x += Math.sin(o.h) * o.v * dt; o.p.z -= Math.cos(o.h) * o.v * dt; o.p.y = height(o.p.x, o.p.z); o.sk.group.visible = true;
-      if (dm < .85 && me.down <= 0 && o.down <= 0 && Math.abs(me.speed - 0) + o.v > 3.5) { me.fall('Ran into another skier'); o.down = 3; }
+      if (fx.start && dm < 5) skierContact(me, fx.start, o, before, dt);
       const rate = dc < 90 ? 1 : dc < 320 ? 3 : 9; if (o.fresh || o.tick % rate === 0) { o.fresh = 0; normal(o.p.x, o.p.z, n1, .9); o.up.lerp(n1, .35).normalize(); frame(o.sk.group, o.p, o.h, o.up); o.sk.setLevel(dc < 9 ? 0 : dc < 32 ? 1 : dc < 85 ? 2 : 3); const st = o.mode === 'line' && o.v < .5; o.sk.pose({ crouch: st ? .02 : .30 + .22 * Math.abs(o.lean), lean: o.lean, edge: clamp(o.lean * 1.5, -1, 1), look: st ? Math.sin(t * .5 + i) * .5 : -o.lean * .2, wedge: o.skill < .6 && o.mode === 'ski' ? .7 : 0, push: o.mode === 'line' && o.v > .4 && o.v < 2 ? (t * .9 + i) % 1 : 0, falling: o.down > 0, flail: o.down > 0 ? clamp(o.down) * .8 : 0, time: t + i * 3 }, dt * rate); if (o.down > 0) { o.sk.group.quaternion.multiply(q4.setFromAxisAngle(Zax, 1.25 * clamp(o.down * 2))); o.sk.rig.support(o.sk.group, height, 0); } }
       if (dc < 48 && o.v > .8 && o.down <= 0 && fx.trails) o.sk.rig.tracks(fx.trails, this.trails[i], o.sk.group, { edge: o.lean }); else { this.trails[i][0].on = this.trails[i][1].on = 0; }
     }

@@ -149,6 +149,9 @@ export class Rig {
     const li = S.li, c = lerp(S.c, .27, pushing) * (1 - li * .9) * (1 - .28 * reach), e = S.e, t = S.t * (1 - reach * .75) * (1 - pushing), th = q.rail || q.sit ? 0 : S.th, ae = Math.abs(e), side = Math.sign(e) || 1, sit = q.sit || 0, fl = q.flail || 0, a = q.air ? S.a : 0, n = (i, f = 1) => Math.sin(tm * f * 5.1 + i * 2.4) * .6 + Math.sin(tm * f * 8.3 + i * 5.1) * .4;
     // A wobble throws the arms out, but only a fall can pull a boot off the snow.
     const loose = q.falling || li > .15 ? fl : 0, wedge = q.rail || q.air ? 0 : S.w;
+    // Shuffle the skis in turn when stepping backwards from a stop.
+    S.back = (S.back || 0) + ((q.backing ? Math.sin(tm * 7.6) : 0) - (S.back || 0)) * k(16);
+    const stride = sit || q.falling || q.air || q.rail ? 0 : S.back * .115;
     const pw = pu ? (pu < .22 ? pu / .22 : pu < .62 ? 1 - (pu - .22) / .4 * 2 : -1 + (pu - .62) / .38) : 0, crunch = pu ? Math.max(0, -pw) * .7 + (pw > 0 ? .15 * pw : 0) : 0; // hands: forward 1, behind -1
     const H = sit ? .62 : lerp(.965, .60, clamp(c + crunch * .30 + a * .12 + fl * .35)) - .02 * ae + Math.sin(tm * 1.9) * .003, hip = this.hip.set(Math.sin(th) * H * .97, Math.cos(th) * H, .015 + .11 * c + .15 * t + crunch * .10 + a * .02);
     const pitch = sit ? -.02 : .16 + .46 * c + .66 * t + crunch * .75 - a * .06 + fl * .5 * (1 - li) - li * .12, rollP = th * .62, rollC = th * .40 - e * .05, yawP = -e * .14, yawC = -e * .32 + (q.counter || 0);
@@ -162,7 +165,7 @@ export class Rig {
       const yaw = g * wedge * .19 + loose * n(i + 6) * .065;
       const roll = sit ? 0 : th * (inside ? .98 : 1.06) * (1 - a * .6) - wedge * g * .16 + loose * n(i + 11) * .4;
       const base = .044 * Math.cos(roll) + (q.wide ? .062 : .05) * Math.abs(Math.sin(roll));
-      const f = sit ? v(g * .125, hip.y - .475 + Math.sin(tm * 1.1 + i * 2) * .012, hip.z - .475 + Math.sin(tm * .8 + i) * .02) : v(g * hw + loose * n(i) * .04, base + a * (.03 + .03 * (inside ? 1 : 0)) + loose * (.10 + .09 * n(i + 2)), (inside ? -.10 : .055) * ae + loose * n(i + 4) * .22);
+      const f = sit ? v(g * .125, hip.y - .475 + Math.sin(tm * 1.1 + i * 2) * .012, hip.z - .475 + Math.sin(tm * .8 + i) * .02) : v(g * hw + loose * n(i) * .04, base + a * (.03 + .03 * (inside ? 1 : 0)) + loose * (.10 + .09 * n(i + 2)), g * stride + (inside ? -.10 : .055) * ae + loose * n(i + 4) * .22);
       Qf.setFromEuler(eu.set(sit ? .12 + Math.sin(tm * .9 + i) * .03 : a * .10 + loose * n(i + 9) * .5, sit ? 0 : yaw, -roll, 'YXZ'));
       const o = v(g * .115, 0, 0); this.turn(14 + i, o, Qf, f); this.turn(16 + i, o, Qf, f); const ank = v(0, .105, .012).applyQuaternion(Qf).add(f), hj = v(g * .095, -.02, 0).applyQuaternion(Qp).add(hip); this.tips[i].set(0, -.03, -.92).applyQuaternion(Qf).add(f);
       const kh = v(th * .5 + g * (.05 - wedge * .15 + loose * .12) + loose * n(i + 13) * .07, sit ? .5 : .05, -1).normalize(), kn = joint(ank, hj, .4004, .4254, kh), up = v().subVectors(kn, ank), tu = v().subVectors(hj, kn);
@@ -175,6 +178,7 @@ export class Rig {
       // Smooth in shoulder space so a fast edge change cannot leave a hand behind the body.
       const w = v(g * (.175 - .085 * t + .04 * ae) + .006 * Math.sin(tm * 1.3 + i * 2),
         -.24 + (inside ? .03 : -.05) * ae + .09 * t + .006 * Math.sin(tm * 1.7 + i), -.40 - .045 * t - .04 * c);
+      w.z -= g * stride * .7;
       if (sit) w.set(g * .005, -.20, -.42);
       if (pu) w.lerp(v(g * (.18 - .025 * pw), lerp(-.44, -.20, pw * .5 + .5), lerp(.26, -.41, pw * .5 + .5)), pushing);
       if (tap) w.add(v(-g * .02, .025 * tap, -.11 * tap));

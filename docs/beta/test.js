@@ -54,6 +54,7 @@ export async function contactTest() {
     tuck: s => ({ tuck: Math.min(1, s) }),
     push: s => ({ push: s / .95 % 1, lean: Math.sin(s) * .24 }),
     brake: (s, e) => ({ wedge: .5 + .5 * Math.sin(s * 2), counter: .5 * e, look: .7 * e }),
+    reverse: s => ({ backing: s % 2 < 1.5, lean: 0, crouch: .55 }),
     jump: s => ({ air: s % 2 > .7 }),
     wobble: s => ({ flail: .4, push: s / .95 % 1, lean: Math.sin(s) * .32 }),
     wipe: (s, e) => ({ wipe: s % 1.7, counter: .5 * e, look: .7 * e, tuck: .8 }),
@@ -452,3 +453,66 @@ export function divotTest() {
 }
 /** Tofu uses the same gait/terrain/pack tests as the dogs, including getting in and out of the pack. */
 export async function tofuTest() { return dogTest({kinds:[10],secs:14}); }
+
+/** Run repeatable impacts, jumps and rail entries without moving the player. */
+export async function motionTest() {
+  const { Body, DT } = await import('./js/physics.js'), { skierContact } = await import('./js/people.js');
+  const { V } = await import('./js/core.js'), { G, Rn } = window.game;
+  const p = G.pointOn(Rn.run('Weasel Run'), 80), y = G.height(p.x, p.z), b = new Body(() => null);
+  const coast = { steer: 0, jump: 0, brake: 0, push: 0 }, out = { checks: 0, bad: [] };
+  const check = (good, name) => { out.checks++; if (!good) out.bad.push(name); };
+  const reset = () => { b.place(p.x, p.z, 0); b.rails = []; };
+  b.h_ = () => y;
+  function meet(x, z, v, other, dy = 0) {
+    reset(); b.p.y += dy; b.v.z = -v; b.speed = Math.abs(v);
+    const start = b.p.clone(), from = V(p.x + x, y, p.z - z), dt = .05;
+    const o = { p: from.clone(), v: Math.abs(other), h: other < 0 ? Math.PI : 0, down: 0, sk: { group: { scale: V(1, 1, 1) } } };
+    b.p.z -= v * dt; o.p.z -= other * dt;
+    skierContact(b, start, o, from, dt);
+    return o;
+  }
+  meet(.7, 0, 14, 14); check(!b.down && b.speed === 14, 'parallel skiers');
+  meet(0, -.6, 12, 4); check(!b.down && b.speed === 12, 'moving apart');
+  meet(0, 1, 13, -9, 2); check(!b.down, 'jumping over a skier');
+  const slow = meet(0, .8, 7, 5);
+  check(!slow.down && !b.down && b.speed < 7 && slow.v > 5 && Math.abs(slow.v + b.speed - 12) < 1e-5, 'gentle contact');
+  const hit = meet(0, 1.1, 28, -16);
+  check(hit.down && b.down && b.event === 'fall', 'fast crossing between frames');
+  meet(0, .92, 0, -9); check(b.down && b.speed > 3, 'struck from rest');
+  reset(); b.hit = () => ({ x: p.x, z: p.z, rr: .65, why: 'post' });
+  b.v.z = -8; b.speed = 8; b.collide();
+  check(b.down && Math.abs(b.p.z - p.z - .65) < 1e-5, 'direct post impact');
+  b.hit = () => null;
+  reset(); b.v.x = 9; b.step({ ...coast, brake: 1 });
+  check(!b.backing, 'sideways skid is not a reverse start');
+  reset(); for (let j = 0; j < 90; j++) b.step({ ...coast, brake: 1, push: 1 });
+  check(b.backing && b.v.z > 0 && b.v.z < 1.6 && !b.plant && !b.tuck, 'shuffle from rest');
+  reset(); b.plant = b.tuck = 1; b.lat = 8; b.edge = 1; b.takeOff(1);
+  check(!b.plant && !b.lat && !b.tuck && b.load === 1, 'leave the carved turn');
+  b.p.y += 2; b.v.z = -12; b.edge = -1; b.step({ ...coast, steer: -1 });
+  check(b.spin > 0 && b.v.x === 0, 'spin reversal has inertia and preserves trajectory');
+  const land = (degrees, vy = -4) => {
+    reset(); b.takeOff(1); b.h = b.spun = degrees * Math.PI / 180; b.airT = .7;
+    b.v.set(0, vy, -10); b.step(coast);
+  };
+  land(130); check(!b.trick, 'partial spin');
+  land(180); check(b.trick === 180 && b.switch && b.compress > .4 && b.v.y === 0, 'backwards landing');
+  for (let j = 0; j < 30; j++) b.step(coast);
+  check(Math.abs(b.h - Math.PI) < .1 && b.compress < .15, 'ride out backwards and rebound');
+  land(90); check(b.down && !b.trick, 'sideways landing');
+  land(360, -20); check(b.down && !b.trick, 'hard landing');
+  land(360); check(!b.down && b.trick === 360, 'full rotation');
+  const q = { x: p.x, z: p.z - 4, a: V(p.x, y + .55, p.z), b: V(p.x, y + .15, p.z - 8), dx: 0, dz: -1, w: .28, L: 8 };
+  const rail = (gap, vy) => {
+    reset(); b.rails = [q]; b.takeOff(1); b.p.set(p.x, y + .45 + gap, p.z - 2); b.v.set(0, vy, -8);
+    return b.catchRail();
+  };
+  check(!rail(.18, -2) && !rail(-.25, -2) && !rail(0, 1), 'no rail snap from above, below or on ascent');
+  check(rail(.01, -2) && Math.abs(b.p.y - y - .45) < 1e-5, 'land on the rail');
+  const energy = () => b.v.lengthSq() * .5 + 9.81 * b.p.y, e = energy();
+  for (let j = 0; j < 20; j++) b.step({ ...coast, jump: 1 });
+  check(energy() < e, 'rail friction');
+  b.step(coast); b.step(coast);
+  check(!b.rail && b.air && b.v.y > 0, 'pop clear of the rail');
+  return out;
+}
