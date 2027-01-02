@@ -71,9 +71,9 @@ Many school, work and guest networks block direct connections. Then your positio
 
 [draw.html](https://oak9948.github.io/alpine-meadows-ski/draw.html) is for people who know the hill: a map of every run, lift and cat track in the game to draw on, on a phone or a computer. Each drawing gets a reason and a note, and **Send** turns them all into a link. The drawings are written in the link itself, in the part after #, which browsers never send to a server.
 
-## Bringing a dog
+## Bringing a companion
 
-Press **Pick a dog** on the home screen or in the pause menu. Four are ski patrol dogs in their vests: golden retriever, black Labrador, border collie and German shepherd. Three are pets: husky, corgi, and Rooster, a black and white dog made after a real one.
+Press **Pick a companion** on the home screen or in the pause menu. Four are ski patrol dogs in their vests: golden retriever, black Labrador, border collie and German shepherd. Three are pets: husky, corgi, and Rooster, a black and white dog made after a real one.
 
 - Your dog runs beside you, goes round trees and rocks, and sits down when you stop. In goggle view it runs ahead, where you can see it.
 - It runs no faster than a real dog of its kind on snow, from 19 mph for the corgi to 27 for the border collie, and slower in powder. Ski faster and it drops behind, then catches up when you slow down.
@@ -81,7 +81,8 @@ Press **Pick a dog** on the home screen or in the pause menu. Four are ski patro
 - If you fall, it comes to you. Patrol dogs then look for the skis and poles you lost.
 - On a chairlift it takes the seat beside you.
 - The corgi gets into your backpack once you are faster than it can run, and out again when you slow down.
-- In a group, everybody sees everybody's dog.
+- In a group, everybody sees everybody's companion.
+- Tofu is a gray cat with a blue tag who skis beside you, waits when you stop and rides the chair. Choose **No companion** to turn her off. Her model is stylized from two photos; no photos are included in the game.
 
 ## Feeding it a snow report
 
@@ -190,6 +191,7 @@ t.powderTest()           // how deep the skis ride at each speed
 t.wellTest()             // into a tree well and out again
 await t.parkTest()       // every jump, box and rail
 await t.wristTest()      // no wrist bends or turns further, or faster, than a real one
+await t.tofuTest()       // Tofu follows, rides a chair and can be disabled
 await t.dogTest()        // a dog stays with you, off trees and out of the ground, sits, rides the chair and the pack
 await t.friendsTest()    // four in a group and a fifth refused, late and lost messages, sharing a chair, leaving
 await t.friendsTest({ over: ['board0'] })   // the same, by way of a real message board
