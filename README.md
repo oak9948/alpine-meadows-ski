@@ -82,7 +82,7 @@ Press **Pick a companion** on the home screen or in the pause menu. Four are ski
 - On a chairlift it takes the seat beside you.
 - The corgi gets into your backpack once you are faster than it can run, and out again when you slow down.
 - In a group, everybody sees everybody's companion.
-- Tofu is a gray cat with a blue tag who skis beside you, waits when you stop and rides the chair. Choose **No companion** to turn her off. Her model is stylized from two photos; no photos are included in the game.
+- Tofu is a gray short-haired cat with a blue tag who runs beside you, jumps into your backpack when you outpace her, hops back out when you slow down, and rides the chair. Choose **No companion** to turn her off. Her sculpted, articulated model is based on two photos, using the same four-level animation system as the dogs; no photos are included in the game.
 
 ## Feeding it a snow report
 
@@ -191,7 +191,7 @@ t.powderTest()           // how deep the skis ride at each speed
 t.wellTest()             // into a tree well and out again
 await t.parkTest()       // every jump, box and rail
 await t.wristTest()      // no wrist bends or turns further, or faster, than a real one
-await t.tofuTest()       // Tofu follows, rides a chair and can be disabled
+await t.tofuTest()       // Tofu runs, rides the pack and chair, and can be disabled
 await t.dogTest()        // a dog stays with you, off trees and out of the ground, sits, rides the chair and the pack
 await t.friendsTest()    // four in a group and a fifth refused, late and lost messages, sharing a chair, leaving
 await t.friendsTest({ over: ['board0'] })   // the same, by way of a real message board

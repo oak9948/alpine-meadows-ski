@@ -25,7 +25,7 @@ def crv(x,X,Y): # a smooth curve through the given points
     if f is None: T=np.linspace(X[0],X[-1],257); f=CC[k]=(T,PchipInterpolator(X,Y)(T).astype('f4'))
     return np.interp(x,*f).astype('f4')
 BONES=['hips','loin','chest','neck','head','jaw','earL','earR','tail0','tail1','tail2','tail3','armL','armR','foreL','foreR','wristL','wristR','handL','handR','thighL','thighR','shankL','shankR','hockL','hockR','footL','footR','tongue']; BI={k:i for i,k in enumerate(BONES)}
-MAT=dict(coat=0,eye=1,jaw=2,tongue=3,ear=4,vest=5,claw=6,tooth=7)
+MAT=dict(coat=0,eye=1,jaw=2,tongue=3,ear=4,vest=5,claw=6,tooth=7,tag=8)
 
 # ---------- the breeds ----------
 # H: height at the withers. U: the height this trunk would have on legs of the usual length, so a corgi is a middling dog let down on short legs. L: breast bone to buttock.
@@ -48,6 +48,8 @@ BREEDS=dict(
   shepherd=breed(vest=1,H=.63,L=.73,top=[.72,.90,1.0,.955,.925,.895,.86,.81,.69],bot=[.60,.495,.45,.445,.47,.515,.56,.60,.66],wid=[.07,.13,.165,.18,.175,.15,.15,.135,.08],bone=1.0,angl=.055,hip=.76,neck=(.80,-.03,1.09,-.235),nr=(.195,.140),hl=.255,sw=.95,sh=.97,mz=dict(l=1.08,w=.92,h=.96,stop=.62),eye=dict(h=.0066,tilt=.18),ear=dict(kind='prick',l=.080,w=.033,x=.039,y=.041,z=.008,turn=.42,lean=.20,back=.02,deep=.70,tip=.66),tail=dict(kind='sabre',l=.60,r=.032,y=.795,drop=.85),coat=.010,ruff=.45,skirt=.06,feather=.10,breech=.40,clump=.0038),
   husky=breed(H=.57,L=.63,bot=[.63,.53,.485,.48,.505,.55,.60,.64,.70],wid=[.07,.14,.18,.19,.185,.16,.155,.14,.08],bone=.97,neck=(.80,-.04,1.07,-.225),nr=(.21,.158),hl=.222,sw=.98,mz=dict(l=.93,w=.90,h=.90,stop=.85),eye=dict(h=.0062,tilt=.30,w=.0104),ear=dict(kind='prick',l=.066,w=.031,x=.035,y=.044,z=.008,turn=.36,lean=.13,back=.02,deep=.72,th=.0062,tip=.58),tail=dict(kind='brush',l=.58,r=.033,y=.885,drop=.10),coat=.015,ruff=.60,skirt=.05,feather=.05,breech=.35,clump=.0042),
   corgi=breed(H=.28,U=.43,L=.50,bot=[.66,.58,.535,.53,.545,.575,.615,.65,.71],wid=[.085,.155,.195,.205,.20,.175,.175,.16,.09],fz=.28,elb=.44,bone=.98,hockh=.27,stif=.50,hip=.66,thigh=.84,neck=(.82,-.03,1.13,-.215),nr=(.205,.158),hl=.198,sw=1.0,mz=dict(l=.88,w=.84,h=.86,stop=.85),eye=dict(x=.0300),ear=dict(kind='prick',l=.082,w=.036,x=.037,y=.043,z=.008,turn=.40,lean=.28,back=.02,deep=.62,th=.0050,tip=.46),tail=dict(kind='bob',l=.11,r=.040,y=.865,drop=.10),coat=.012,ruff=.55,skirt=.16,feather=.12,breech=.55,clump=.0042),
+  # Tofu: compact blue-gray domestic shorthair, rounded head, short muzzle, tall ears and a long tapering tail.
+  tofu=breed(H=.285,U=.335,L=.37,top=[.76,.91,1.,.97,.94,.93,.95,.94,.83],bot=[.61,.54,.50,.48,.48,.50,.55,.60,.68],wid=[.085,.155,.205,.218,.22,.205,.195,.175,.095],sq=2.,fz=.26,elb=.47,bone=.82,hockh=.25,stif=.49,hip=.77,thigh=.89,neck=(.83,-.035,1.10,-.22),nr=(.19,.135),nx=1.03,hl=.174,sw=1.11,sh=1.14,ck=1.08,mz=dict(l=.32,w=.86,h=.72,stop=1.),eye=dict(x=.032,y=.026,z=-.057,r=.015,w=.013,h=.011,tilt=.16),ear=dict(kind='prick',l=.100,w=.044,x=.045,y=.043,z=.006,turn=.30,lean=.40,back=.025,deep=.56,th=.0045,tip=.48),tail=dict(kind='whip',l=.91,r=.030,y=.90,drop=.10),coat=.004,ruff=0.,skirt=0.,feather=0.,breech=0.,clump=.0010),
   bernese=breed(H=.66,L=.75,top=[.74,.90,1.0,.96,.94,.935,.925,.885,.77],bot=[.57,.46,.395,.39,.41,.45,.505,.57,.66],wid=[.09,.165,.205,.225,.22,.19,.185,.17,.095],bone=1.28,thigh=1.05,neck=(.80,-.02,1.055,-.225),nr=(.225,.165),hl=.265,sw=1.08,sh=1.04,ck=1.05,mz=dict(l=.93,w=1.08,h=1.06),ear=dict(l=.098,w=.039,x=.053,y=.046,z=.000,out=.036,fwd=-.014,th=.0070),tail=dict(kind='plume',l=.52,r=.036,y=.815,drop=.60),coat=.018,ruff=.50,skirt=.62,feather=.62,breech=.75,clump=.0062),
   dachshund=breed(H=.235,U=.365,L=.50,top=[.76,.90,1.0,.96,.945,.945,.935,.89,.77],bot=[.66,.575,.53,.525,.545,.585,.625,.66,.71],wid=[.08,.145,.180,.185,.175,.155,.155,.14,.08],fz=.26,elb=.45,bone=.98,hockh=.28,stif=.52,hip=.70,thigh=.80,neck=(.82,-.02,1.25,-.245),nr=(.195,.135),hl=.205,sw=.88,sh=.92,ck=.90,mz=dict(l=1.12,w=.74,h=.80,stop=.30,drop=-.004),eye=dict(x=.0290,y=.0235),ear=dict(l=.108,w=.035,x=.041,y=.032,z=.012,out=.029,fwd=-.008,th=.0042),tail=dict(kind='whip',l=.72,r=.025,y=.885,drop=.14),coat=.0025,ruff=0.,skirt=0.,feather=0.,breech=0.,clump=.0006))
 
@@ -116,7 +118,7 @@ def build(name):
         if detail: f=onface(p); d=d-(1-f)*(1-sm(.24*H,.12*H,p[...,1]))*B['clump']*clumps(p)-.0012*vn(p,(90,40,40))*(1-f)
         return d
     # ---- head: in the head's own frame, as if every head were a golden's ----
-    M=B['mz']; ML=.128*M['l']; Ey=B['eye']; ec=A(Ey['x']*(.5+.5*B['sw']),Ey['y'],Ey['z']); gaze=A(.36,.02,-1); gaze/=np.linalg.norm(gaze); gu=np.cross(gaze,A(0,1,0)); gu/=np.linalg.norm(gu); gu=-gu if gu[0]<0 else gu; gv=np.cross(gu,gaze); gv=gv if gv[1]>0 else -gv; ct,st=np.cos(Ey['tilt']),np.sin(Ey['tilt']); gu,gv=gu*ct+gv*st,gv*ct-gu*st
+    M=B['mz']; ML=.128*M['l']; Ey=B['eye']; ec=A(Ey['x']*(.5+.5*B['sw']),Ey['y'],Ey['z']); gaze=A(.23 if name=='tofu' else .36,.02,-1); gaze/=np.linalg.norm(gaze); gu=np.cross(gaze,A(0,1,0)); gu/=np.linalg.norm(gu); gu=-gu if gu[0]<0 else gu; gv=np.cross(gu,gaze); gv=gv if gv[1]>0 else -gv; ct,st=np.cos(Ey['tilt']),np.sin(Ey['tilt']); gu,gv=gu*ct+gv*st,gv*ct-gu*st
     mu=[0,.16,.38,.66,.88,1]; ns=1-M['stop']; dp=M['drop']; mh=M['h']; mt=lambda t:crv(t,mu,np.array([.038,.0215+.014*ns,.0165+.010*ns,.0135+.003*ns,.0110,.0030])+dp*np.array(mu)); mw=lambda t:crv(t,mu,np.array([.049/M['w']*(.5+.5*M['w']),.0405,.0350,.0325,.0295,.0215])*M['w'])
     ml=[0,.12,.25,.45,.66,.84,.94,1]; mb=lambda t:crv(t,ml,np.array([-.0270,-.0365,-.0440,-.0495*mh,-.0492*mh,-.0440*mh,-.0375*mh,-.0290*mh])+dp*np.array(ml)) # the lip line: lowest in the middle, turned up at the corner
     HJ=A(0,-.024,-.004); OPEN=.36; co,so=np.cos(OPEN),np.sin(OPEN)
@@ -127,7 +129,9 @@ def build(name):
         c=shut(q); z=q[...,2]; t=(-.026-z)/ML; tc=(-.026-c[...,2])/ML; x=np.abs(q[...,0]); gap=np.maximum(np.maximum(q[...,1]-mb(t)+.0004,mb(tc)+.0046-c[...,1]),z+.0455); ends=np.maximum(z+.055,-.026-ML*.90-z); up=np.maximum(np.maximum(x-(mw(t)-.0078),q[...,1]-mb(t)-.0115),mb(t)-.004-q[...,1]); dn=np.maximum(np.maximum(x-(mw(tc)-.0125),mb(tc)-.0045-c[...,1]),c[...,1]-mb(tc)-.008); return gap,np.maximum(np.minimum(up,dn),ends)
     def upper(q):
         m=q.copy(); m[...,0]=np.abs(m[...,0]); x=m[...,0]; y=q[...,1]; z=q[...,2]; sw=B['sw']; sh=B['sh']
-        d=ell(q,A(0,.012,.012),A(.063*sw,.055*sh,.076)); d=smin(d,ell(m,A(.013*sw,.027*sh,-.030),A(.037*sw,.034*sh,.040)),.024); d=smin(d,ell(m,A(.038*sw,-.022,-.008),A(.029*sw*B['ck'],.038,.050)),.028); d=smin(d,ell(m,A(.028*sw,.0385*sh,-.050),A(.018,.0090,.015)),.014)
+        d=ell(q,A(0,.012,.012),A(.063*sw,.055*sh,.076));
+        if name=='tofu': d=smin(d,ell(m,A(.034,-.009,-.033),A(.036,.038,.043)),.021) # rounded cheek and whisker pad
+        d=smin(d,ell(m,A(.013*sw,.027*sh,-.030),A(.037*sw,.034*sh,.040)),.024); d=smin(d,ell(m,A(.038*sw,-.022,-.008),A(.029*sw*B['ck'],.038,.050)),.028); d=smin(d,ell(m,A(.028*sw,.0385*sh,-.050),A(.018,.0090,.015)),.014)
         t=(-.026-z)/ML; e=np.sqrt(np.clip(1-np.clip((t-.80)/.20,0,1)**2.2,1e-4,1)); tp=mt(t); bt=mb(t)-.0016; w=mw(t)*(.42+.58*e); cy=(tp+bt)/2; ry=(tp-bt)/2*(.45+.55*e); n=2.7; k=(np.abs(x/w)**n+np.abs((y-cy)/ry)**n)**(1/n); d=smin(d,np.maximum((k-1)*np.minimum(w,ry),np.maximum(-.02-t,t-1.0)*ML),.020)
         d=smin(d,ell(m,A(.0160*M['w'],-.0300*mh+dp*.7,-.026-ML*.72),A(.0158*M['w'],.0172*mh,.032)),.010)                     # lips
         ny=mt(np.array(.93)); nz=-.026-ML; d=smin(d,ell(q,A(0,ny-.0085,nz+.002),A(.0168*(.25+.75*M['w']),.0112,.0115)),.0060); nw=.25+.75*M['w']       # nose leather, nostrils, the groove below
@@ -158,7 +162,11 @@ def build(name):
         x=np.abs(p[...,0]); z=p[...,2]; y=p[...,1]; f=smin(smin(trunk(p),legs(p)[0],.06*U),neck(p)-B['ruff']*.015*U,.10*U); z1,z2,yb=panel(p); rim=sm(.045,.0,z2-z)*(z>z1+.02)*(y>yb); f=f-(.0065+c*.30)*(1-.72*rim); sh=np.abs(f)-.0042; d=smax(smax(z1-z,z-z2,.05*U),yb-y,.05*U); d=np.maximum(sh,np.maximum(d,y-Y(1.06)))
         bl=np.maximum(sh,np.maximum(np.abs(z-(zf+.245*U))-.030*U,y-Y(.66))); bs=np.maximum(sh,np.maximum(np.abs(y-(Y(.655)+.42*(z-zf+.06*U)))-.036*U,z-zf-.01*U)); d=np.minimum(d,np.minimum(bl,bs)); hy=top(.36)+.034*U+c*.3; hz=zf+.14*U
         return np.minimum(d,np.maximum(np.maximum(np.abs(np.hypot((y-hy+.018*U)*1.29,np.maximum(np.abs(z-hz)-.030*U,0))-.040*U)-.0035,x-.016*U),hy-.03*U-y))
-    return dict(panel=panel,mouth=mouth,upper=upper,lower=lower,shut=shut,mb=mb,mw=mw,prick=prick,earaxes=earaxes,B=B,J=J,H=H,U=U,L=L,s=s,HC=HC,body=body,skull=skull,tongue=tongue,teeth=teeth,ear=ear,claws=claws,vest=vest,furry=furry,onface=onface,zf=zf,zA=zA,zB=zB,t0=t0,TE=TE,lx=lx,ec=ec,gaze=gaze,gu=gu,gv=gv,n0=n0,n1=n1,ML=ML,bot=bot,top=top,Y=Y,mt=mt)
+    def tag(p): # blue disc on the front of the collar, slightly tilted with the neck
+        c=n0*.30+n1*.70+A(0,-.027,-.056)
+        q=p-c
+        return smax(np.hypot(q[...,0],q[...,1]*.80-q[...,2]*.60)-.0125,np.abs(q[...,1]*.60+q[...,2]*.80)-.0022,.0010)
+    return dict(tag=tag,panel=panel,mouth=mouth,upper=upper,lower=lower,shut=shut,mb=mb,mw=mw,prick=prick,earaxes=earaxes,B=B,J=J,H=H,U=U,L=L,s=s,HC=HC,body=body,skull=skull,tongue=tongue,teeth=teeth,ear=ear,claws=claws,vest=vest,furry=furry,onface=onface,zf=zf,zA=zA,zB=zB,t0=t0,TE=TE,lx=lx,ec=ec,gaze=gaze,gu=gu,gv=gv,n0=n0,n1=n1,ML=ML,bot=bot,top=top,Y=Y,mt=mt)
 
 # ---------- from field to surface ----------
 def surf(f,lo,hi,h): # coarse first, then fine only near the surface
@@ -208,8 +216,13 @@ def delta(a): a=np.asarray(a); return np.concatenate([np.diff(a[:,i].astype(np.i
 def bake(name,out):
     D=build(name); B,H,U,s,HC,J=(D[k] for k in('B','H','U','s','HC','J')); h=.0031*max(.62,min(1,U/.58)); lo=A(-.32*U-.03,-.004,HC[2]-.20*s); hi=A(.32*U+.03,HC[1]+.12*s,D['TE'][2]+.05); got={}
     def part(k,f,lo,hi,h,keep,tri,mat): v,t=surf(f,lo,hi,h); v,t=biggest(v,t,keep); got[k]=(f,v,t,tri,mat,h)
-    to,back,c0=swell(D); big=to(np.stack(np.meshgrid(*[np.linspace(lo[i],hi[i],25) for i in range(3)],indexing='ij'),-1).reshape(-1,3).astype('f4')); part('coat',lambda w:(lambda q:D['body'](q)*(np.linalg.norm(w-c0,axis=-1)/np.maximum(np.linalg.norm(q-c0,axis=-1),1e-6)))(back(w)),np.minimum(lo,big.min(0))-h*4,np.maximum(hi,big.max(0))+h*4,h,1,(10200,3300,1000,300),'coat'); f,v,t=got['coat'][:3]; got['coat']=(D['body'],back(v),t)+got['coat'][3:]; a,b=HC-A(.10,.16,.21)*s,HC+A(.10,.06,.05)*s; part('tongue',D['tongue'],a,b,.0016*s,1,(260,110,0,0),'tongue'); part('claw',D['claws'],lo,A(hi[0],.06*U,hi[2]),.0026*U/.58,16,(560,0,0,0),'claw')
-    part('tooth1',lambda p:D['teeth'](p,1),a,b,.0011*s,2,(90,0,0,0),'tooth')
+    to,back,c0=swell(D); big=to(np.stack(np.meshgrid(*[np.linspace(lo[i],hi[i],25) for i in range(3)],indexing='ij'),-1).reshape(-1,3).astype('f4')); part('coat',lambda w:(lambda q:D['body'](q)*(np.linalg.norm(w-c0,axis=-1)/np.maximum(np.linalg.norm(q-c0,axis=-1),1e-6)))(back(w)),np.minimum(lo,big.min(0))-h*4,np.maximum(hi,big.max(0))+h*4,h,1,(10200,3300,1000,300),'coat'); f,v,t=got['coat'][:3]; got['coat']=(D['body'],back(v),t)+got['coat'][3:]; a,b=HC-A(.10,.16,.21)*s,HC+A(.10,.06,.05)*s;
+    if name!='tofu':
+        part('tongue',D['tongue'],a,b,.0016*s,1,(260,110,0,0),'tongue'); part('claw',D['claws'],lo,A(hi[0],.06*U,hi[2]),.0026*U/.58,16,(560,0,0,0),'claw')
+        part('tooth1',lambda p:D['teeth'](p,1),a,b,.0011*s,2,(90,0,0,0),'tooth')
+    else:
+        c=D['n0']*.30+D['n1']*.70+A(0,-.027,-.056)
+        part('tag',D['tag'],c-A(.018,.018,.018),c+A(.018,.018,.018),.001,1,(120,60,32,0),'tag')
     for g,n in((-1,'earL'),(1,'earR')): part(n,lambda p,g=g:D['ear'](p,g),HC-A(.15,.16,.12)*s,HC+A(.15,.19,.13)*s,.0021*s,1,(620,300,80,24),'ear')
     if B['vest']: part('vest',D['vest'],lo,hi,.0036,4,(2600,900,300,90),'vest')
     # weights on the finest surface, then smoothed along it
@@ -218,6 +231,7 @@ def bake(name,out):
         W2=np.zeros((len(p),len(BONES)),'f4')
         if k=='coat' or k=='vest':
             d,i=tree.query(p,k=3); q=1/(d+1e-5); q/=q.sum(1)[:,None]; W2=(W[i]*q[...,None]).sum(1)
+        elif k=='tag': W2[:,3]=1
         elif k=='tooth1': W2[:,5]=1
         elif k=='tongue': W2[:,28]=1
         elif k=='tooth0' or k=='eye': W2[:,4]=1
